@@ -10,7 +10,14 @@ import { formatDate, formatNumber } from "../../lib/format";
 import Icon from "../../ui/Icon";
 import { kurulApi, type PrincipalPending } from "../kurul/api";
 
-export default function MudurOnayiKarti({ reloadKey = 0 }: { reloadKey?: number }) {
+export default function MudurOnayiKarti({
+  reloadKey = 0,
+  onHonorCount,
+}: {
+  reloadKey?: number;
+  /** Onay bekleyen onur belgesi sayısı (disiplin kararları süre listesinde zaten sayılır). */
+  onHonorCount?: (count: number) => void;
+}) {
   const [data, setData] = useState<PrincipalPending | null>(null);
 
   useEffect(() => {
@@ -20,7 +27,9 @@ export default function MudurOnayiKarti({ reloadKey = 0 }: { reloadKey?: number 
     if (!request) return;
     request
       .then((rows) => {
-        if (!cancelled) setData(rows);
+        if (cancelled) return;
+        setData(rows);
+        onHonorCount?.(rows.honor_certificates.length);
       })
       .catch(() => {
         if (!cancelled) setData(null);
@@ -28,7 +37,7 @@ export default function MudurOnayiKarti({ reloadKey = 0 }: { reloadKey?: number 
     return () => {
       cancelled = true;
     };
-  }, [reloadKey]);
+  }, [reloadKey, onHonorCount]);
 
   const honor = data?.honor_certificates ?? [];
   const decisions = data?.decisions ?? [];

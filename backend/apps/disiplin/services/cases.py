@@ -196,7 +196,7 @@ def add_event(
         if not override:
             raise
         if not (override_reason or "").strip():
-            raise ValueError("Override işleminde gerekçe (override_reason) zorunludur.") from exc
+            raise ValueError("Aşama atlamak için gerekçe zorunludur.") from exc
         is_override = True
 
     # Kapanış olayı `close_case` ile AYNI uygunluk kuralına bağlıdır: aşama
@@ -229,10 +229,7 @@ def add_event(
                 )
             block_reason = (warning_block_override_reason or "").strip()
             if not block_reason:
-                raise ValueError(
-                    "md. 157/7-e engelini aşmak için ayrı gerekçe "
-                    "(warning_block_override_reason) zorunludur."
-                )
+                raise ValueError("md. 157/7-e engelini aşmak için ayrı gerekçe zorunludur.")
             block_trail = f"{_WARNING_BLOCK_MARK}{block_reason}"
             trail_reason = f"{trail_reason}\n\n{block_trail}" if is_override else block_trail
             if len(trail_reason) > _OVERRIDE_REASON_MAX:
@@ -399,7 +396,7 @@ def _closing_needs_override(case: DisciplineCase, override: bool, override_reaso
         detail = f"en erken {eligible_on:%d.%m.%Y}" if eligible_on else reason
         raise ValueError(f"Dosya henüz kapatılamaz ({detail}). Erken kapatma gerekçe gerektirir.")
     if not (override_reason or "").strip():
-        raise ValueError("Erken kapatma için gerekçe (override_reason) zorunludur.")
+        raise ValueError("Erken kapatma için gerekçe zorunludur.")
     return True
 
 
@@ -506,7 +503,7 @@ def close_case(
 
     if override:
         if not (override_reason or "").strip():
-            raise ValueError("Erken kapatma için gerekçe (override_reason) zorunludur.")
+            raise ValueError("Erken kapatma için gerekçe zorunludur.")
     else:
         eligible, eligible_on, reason = selectors.close_eligibility_details(case)
         if not eligible:

@@ -276,7 +276,6 @@ function OgrencilerSekmesi() {
           options={levels.map((l) => ({ value: String(l.value), label: l.label }))}
         />
         <TextField
-          className="w-32"
           label="Şube"
           value={section}
           onChange={(e) => {

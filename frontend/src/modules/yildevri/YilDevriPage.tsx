@@ -665,7 +665,7 @@ function OgrenciAdimi() {
         (mezunEt
           ? `, 12. sınıftaki ${formatNumber(onizleme?.graduated ?? 0)} öğrenci "Mezun" olarak işaretlenecek`
           : "") +
-        ". Bu işlem GERİ ALINAMAZ: öğrencilerin önceki sınıf bilgisi saklanmaz. Devam edilsin mi?",
+        ". Bu işlem GERİ ALINAMAZ: öğrenci kartlarındaki sınıf değişir (geçmiş yılın dosyalarından üretilen evrak o yılki sınıfı basmayı sürdürür). Devam edilsin mi?",
       confirmLabel: "Yükselt",
     });
     if (!onaylandi) return;

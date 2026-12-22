@@ -32,6 +32,7 @@ from apps.disiplin.models import (
     HonorCriterion,
     HonorProposerRole,
 )
+from apps.okul import selectors as okul_selectors
 from shared.letterhead import letterhead_context
 
 _UNIT = "Onur Kurulu"
@@ -124,7 +125,7 @@ def _proposal_rows(certificates: list[HonorCertificate]) -> list[dict[str, Any]]
         student = c.student
         rows.append(
             {
-                "class_label": student.class_label,
+                "class_label": okul_selectors.class_label_in_year(student, c.school_year),
                 "student_number": student.student_number or "",
                 "full_name": student.full_name or f"#{c.student_id}",
                 "proposer": _proposer_display(c),
@@ -276,7 +277,7 @@ def _award_rows(certificates: list[HonorCertificate]) -> list[dict[str, Any]]:
         student = c.student
         rows.append(
             {
-                "class_label": student.class_label,
+                "class_label": okul_selectors.class_label_in_year(student, c.school_year),
                 "student_number": student.student_number or "",
                 "full_name": student.full_name or f"#{c.student_id}",
                 "regulation": _regulation_articles(c),

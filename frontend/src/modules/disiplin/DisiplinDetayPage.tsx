@@ -290,7 +290,7 @@ function CloseCaseForm({
               onClick={() => void doClose(true)}
               disabled={busy || !overrideReason.trim()}
             >
-              {busy ? "Kapatılıyor…" : "Erken kapat (override)"}
+              {busy ? "Kapatılıyor…" : "Erken kapat"}
             </Button>
           )
         )}
@@ -433,7 +433,7 @@ export default function DisiplinDetayPage() {
   const [tab, setTab] = useState("genel");
   const [reverting, setReverting] = useState(false);
   const [editingIdentity, setEditingIdentity] = useState(false);
-  // §7.5 tazeleme sayaçları: uyarı kaydı triaj önerisini, dosya toplantısı EK-1/karar
+  // §7.5 tazeleme sayaçları: uyarı kaydı yönlendirme önerisini, dosya toplantısı EK-1/karar
   // bölümünün verisini besler — biri değişince öteki bayat kalmasın.
   const [triageVersion, setTriageVersion] = useState(0);
   const [meetingVersion, setMeetingVersion] = useState(0);
@@ -657,7 +657,7 @@ export default function DisiplinDetayPage() {
                       icon="admin_panel_settings"
                       onClick={() => setAdding("OVERRIDE")}
                     >
-                      Override (aşama atla)
+                      Aşama atla (gerekçeli)
                     </Button>
                   )}
                 </div>
@@ -848,7 +848,7 @@ function EventsTimeline({ events }: { events: DisciplineEvent[] }) {
               {e.is_override && (
                 <p className="mt-1 inline-flex items-center gap-1 rounded-shape-xs bg-error-container px-2 py-0.5 text-label-small text-on-error-container">
                   <Icon name="admin_panel_settings" size="xs" />
-                  Override · {e.override_reason || "(gerekçe yok)"}
+                  Gerekçeli istisna · {e.override_reason || "(gerekçe yok)"}
                 </p>
               )}
               <EventStageDetails event={e} />
@@ -1125,7 +1125,7 @@ function EventForm({
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <p className="text-title-medium text-on-surface">
-        {isOverride ? "Override — aşama atla" : `Yeni aşama: ${STAGE_TR[selectedStage]}`}
+        {isOverride ? "Aşama atla (gerekçeli)" : `Yeni aşama: ${STAGE_TR[selectedStage]}`}
       </p>
 
       {isOverride && (
@@ -1138,11 +1138,11 @@ function EventForm({
             options={Object.entries(STAGE_TR).map(([value, label]) => ({ value, label }))}
           />
           <TextField
-            label="Override gerekçesi"
+            label="Aşama atlama gerekçesi"
             required
             value={overrideReason}
             onChange={(e) => setOverrideReason(e.target.value)}
-            helperText="Gerekçe aşama kaydında saklanır; zaman çizelgesinde 'Override' rozetiyle görünür."
+            helperText="Gerekçe aşama kaydında saklanır; zaman çizelgesinde 'Gerekçeli istisna' rozetiyle görünür."
           />
         </>
       )}
@@ -2550,7 +2550,7 @@ function WarningsSection({
   caseObj: DisciplineCase;
   canManage: boolean;
   branch: CaseBranch;
-  /** Uyarı kaydı triaj önerisini besler — ekleme/silme sonrası triaj tazelenir (§7.5). */
+  /** Uyarı kaydı yönlendirme önerisini besler — ekleme/silme sonrası triaj tazelenir (§7.5). */
   onChanged: () => void;
 }) {
   // Kurula sevk edilen dosyada (Dal B) müdür uyarısı uygulanmaz: müdür ya uyarır
@@ -2632,7 +2632,7 @@ function WarningsSection({
       ) : (
         <p className="mt-1 text-body-small text-on-surface-variant">
           Md. 157/7 ilk uyarı — ceza değildir, davranış puanını düşürmez. Tekrarı kurula sevki
-          gerektirebilir (aşağıdaki triaj önerisine bakın).
+          gerektirebilir (aşağıdaki yönlendirme önerisine bakın).
         </p>
       )}
 
@@ -2811,7 +2811,7 @@ function AddWarningForm({
 }
 
 // ---------------------------------------------------------------------------
-// Triaj önerisi (Tur 74 Faz A) — md. 157/7, 166. Sadece öneri; nihai karar müdürün.
+// Yönlendirme önerisi (Tur 74 Faz A) — md. 157/7, 166. Sadece öneri; nihai karar müdürün.
 // ---------------------------------------------------------------------------
 
 function TriageSection({
@@ -2839,7 +2839,7 @@ function TriageSection({
           setHidden(true);
           return;
         }
-        setError(e instanceof ApiError ? e.message : "Triaj önerisi yüklenemedi.");
+        setError(e instanceof ApiError ? e.message : "Yönlendirme önerisi yüklenemedi.");
       });
   }, [caseObj.id, refreshKey]);
 
@@ -2847,7 +2847,7 @@ function TriageSection({
 
   return (
     <Card elevation={1} className="p-6">
-      <p className="text-title-medium text-on-surface">Triaj önerisi</p>
+      <p className="text-title-medium text-on-surface">Yönlendirme önerisi</p>
       <p className="mt-1 text-body-small text-on-surface-variant">
         Hakkında işlem yapılan öğrencilerin geçmişi (md. 157/7, 166). Yalnızca bir öneridir — nihai
         sevk kararını müdür verir.
@@ -2864,7 +2864,7 @@ function TriageSection({
         !error && <SkeletonList rows={3} />
       ) : data.students.length === 0 ? (
         <p className="mt-3 text-body-medium text-on-surface-variant">
-          Suçlanan öğrenci bulunmadığından triaj önerisi yok.
+          Suçlanan öğrenci bulunmadığından yönlendirme önerisi yok.
         </p>
       ) : (
         <>

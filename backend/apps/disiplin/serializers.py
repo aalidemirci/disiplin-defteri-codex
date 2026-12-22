@@ -201,6 +201,17 @@ class DecisionSerializer(serializers.ModelSerializer[DisciplineDecision]):
     # canlı kararda boş. Arayüz "Geri yükle" yerine bu metni yazar (denetim sunucuda tek yer).
     restore_blocked_reason = serializers.SerializerMethodField()
 
+    # Aynı ders yılında başka dosyada aynı karar numarası (yalnız uyarı, denetim 22.12.2026).
+    same_number_warnings = serializers.SerializerMethodField()
+
+    def get_same_number_warnings(self, obj: DisciplineDecision) -> list[str]:
+        from apps.disiplin import selectors
+
+        return [
+            f"{d.case.case_no} — {d.student.full_name}"
+            for d in selectors.same_numbered_decisions(obj)
+        ]
+
     def get_restore_blocked_reason(self, obj: DisciplineDecision) -> str:
         from apps.disiplin.services.decisions import restore_block_reason
 
@@ -228,6 +239,7 @@ class DecisionSerializer(serializers.ModelSerializer[DisciplineDecision]):
             "statute_ref",
             "penalty_detail",
             "decision_no",
+            "same_number_warnings",
             "decision_date",
             "suspension_days",
             "enforcement_start_date",

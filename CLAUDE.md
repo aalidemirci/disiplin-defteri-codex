@@ -90,6 +90,10 @@
    `discipline_periods.py::precaution_end_date`: tedbir başlangıcı iş günü
    değilse günler izleyen İLK İŞ GÜNÜNDEN sayılır (başlangıç iş günüyse sonuç OYS ile aynı);
    dosyanın geri kalanı AYNEN.
+   **Kullanıcı isteği 22.12.2026 (denetim) — OYS'ye "geri döndürme":** `penalty_notice_parent`
+   (Form-15) ve `council_meeting_minutes` bir sayfaya sığmazsa sıkı düzen (`compact`) denenir;
+   o da sayfa kazandırmazsa imzalar metinden koparılmaz (`documents.render_signed_paged`).
+   Tek sayfaya sığan belgede çıktı bayt bayt aynıdır.
 4. **Test/lint sadece Docker'da koşar.** Host'ta Python veya Node yok (§4).
 5. **Tarih ve büyük harf iki gerçek tuzak.** §7'ye bak — bu projede en çok gerçek
    kusur bu iki sınıftan çıktı.
@@ -489,6 +493,13 @@ Bunlar testlerle sabitlenmiş; birini bozan bir değişiklik **gerçek** kusurdu
   İleri olabilenler: toplantı (K7) ve uzaklaştırmanın uygulama başlangıcı.
 - **Toplu sınıf yükseltme** ders yılı başına bir kez, yeni yıl açıldıktan sonra uygulanır
   (`year_rollover.promotion_block_reason`).
+- **Geçmiş yılın evrakı o yılki sınıfı basar** (22.12.2026): yeni ders yılına geçilirken
+  öğrencilerin sınıfı `StudentClassRecord`'a yazılır (ilk kayıt ezilmez); belgeler dosyanın
+  ders yılına göre okur (`selectors.case_school_year` + `okul.selectors.class_label_in_year`).
+  Aktif yılın dosyasında bugünkü sınıf basılır (düzeltme belgeye yansısın); kaydı olmayan eski
+  yılda da — sınıf uydurulmaz.
+- **Yinelenen karar numarası uyarılır, engellenmez** (22.12.2026): aynı ders yılında başka
+  dosyadaki aynı numara karar kartında gösterilir (`selectors.same_numbered_decisions`).
 - **Kapalı dosyada kapanış dayanağı kilitli:** onay, tebliğ, md. 197 iade/sevk ve
   karar düzenleme/silme, karar–toplantı bağının değiştirilmesi, toplantı silme ve EK-1 önceki
   cezalar özetinin yeniden derlenmesi reddedilir;
@@ -579,7 +590,8 @@ Etki × yoğunluk sırasıyla:
 - **Yeni Python bağımlılığı eklersen** `packaging/pyinstaller/disiplin_defteri.spec`
   içindeki `hiddenimports`'u da güncelle (borç K7) — yoksa paket açılmaz, testler
   bunu yakalamaz.
-- **Migration:** `okul` 0007'de (0007 yalnız şema: toplu sınıf yükseltmenin yapıldığı gün), `disiplin` 0020'de (0020 veri göçü: kararları tamam olan
+- **Migration:** `okul` 0008'de (ikisi de yalnız şema: 0007 toplu sınıf yükseltmenin
+  yapıldığı gün, 0008 biten ders yılının sınıf kayıtları), `disiplin` 0020'de (0020 veri göçü: kararları tamam olan
   takılı dosyayı "Kurul kararı" aşamasına geçirir — yalnız düz alan; 0014 dosya numarası sayacı, 0015
   md. 197 özgün ceza + ilk iade tarihi, 0016 önceki cezalar derleme izi, 0017 toplantıda
   başkana vekâlet, 0018 açık kalemler: katılmayan başkanın adı, toplantı anındaki üye tam

@@ -633,6 +633,15 @@ function DecisionCard({
             {d.enforcement_start_date && ` · uygulama: ${formatDate(d.enforcement_start_date)}`}
             {d.statute_ref && ` · ${d.statute_ref}`}
           </p>
+          {(d.same_number_warnings?.length ?? 0) > 0 && (
+            <p className="mt-1 flex items-start gap-1 text-label-medium text-error">
+              <Icon name="warning" size="sm" />
+              <span>
+                Bu karar numarası aynı ders yılında başka dosyada da kullanılmış:{" "}
+                {d.same_number_warnings?.join("; ")}. Karar defterinden kontrol edin.
+              </span>
+            </p>
+          )}
         </div>
         <span
           className={`inline-flex items-center rounded-shape-xl px-2.5 py-0.5 text-label-small ${APPROVAL_STATUS_CHIP[d.approval_status]}`}
@@ -1949,8 +1958,8 @@ function PenaltyRemovalForm({
       <p className="text-body-small text-on-surface-variant">
         Davranışları olumlu yönde değişen öğrencinin cezası okul öğrenci ödül ve disiplin kurulunun
         değerlendirmesi üzerine öğretmenler kurulunca kaldırılır. Kaldırılan ceza davranış
-        puanından, triajdan ve EK-1 önceki cezalarından düşer; e-Okul&apos;dan 5 iş günü içinde
-        çıkarılmalıdır (md. 171/2-3).
+        puanından, yönlendirme önerisinden ve EK-1 önceki cezalarından düşer; e-Okul&apos;dan 5 iş
+        günü içinde çıkarılmalıdır (md. 171/2-3).
       </p>
       <TextField
         label="Öğretmenler kurulu karar tarihi"

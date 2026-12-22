@@ -43,10 +43,10 @@ BLOCKER_NOT_CLOSED = (
 BLOCKER_NO_WARNING_DECISION = (
     "Dosya yazılı uyarı ile kapanmamış — md. 157/7 kapsamı dışında (müdür değerlendirmesi yok)."
 )
-BLOCKER_COMMITTEE_REFERRAL = "Dosya kurula sevk edilmiş (Dal B) — kurul dosyası imha edilemez."
-BLOCKER_HAS_DECISION = "Dosyada kurul kararı var (Dal B) — resmî ceza kaydı imha edilemez."
-BLOCKER_HAS_MEETING = "Dosyada kurul toplantısı kaydı var (Dal B) — imha edilemez."
-BLOCKER_HAS_PRECAUTION = "Dosyada tedbir (md. 175) kaydı var (Dal B) — imha edilemez."
+BLOCKER_COMMITTEE_REFERRAL = "Dosya kurula sevk edilmiş — kurul dosyası imha edilemez."
+BLOCKER_HAS_DECISION = "Dosyada kurul kararı var — resmî ceza kaydı imha edilemez."
+BLOCKER_HAS_MEETING = "Dosyada kurul toplantısı kaydı var — imha edilemez."
+BLOCKER_HAS_PRECAUTION = "Dosyada tedbir (md. 175) kaydı var — imha edilemez."
 
 # Müdürün kurula sevk kararları — biri varsa dosya Dal B'dir.
 _COMMITTEE_DECISIONS: frozenset[str] = frozenset(

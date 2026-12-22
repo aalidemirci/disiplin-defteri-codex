@@ -115,3 +115,30 @@ describe("tarih disiplini", () => {
     expect(suclular).toEqual([]);
   });
 });
+
+// Denetim 22.12.2026: iç geliştirme terimleri ekrana çıkıyordu. Yorumlar serbesttir; kullanıcıya
+// görünen metinde (JSX metni ya da dizgi) geçmezler.
+describe("ekran dili", () => {
+  it("arayüz metinlerinde iç terim yok (Override, Dal A/B, triaj, ADMIN)", async () => {
+    const { readdirSync, readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+
+    const suclular: string[] = [];
+    const tara = (dizin: string): void => {
+      for (const girdi of readdirSync(dizin, { withFileTypes: true })) {
+        const yol = join(dizin, girdi.name);
+        if (girdi.isDirectory()) {
+          tara(yol);
+        } else if (/\.tsx?$/.test(girdi.name) && !girdi.name.includes(".test.")) {
+          const metin = readFileSync(yol, "utf8")
+            .replace(/\/\*[\s\S]*?\*\//g, "")
+            .replace(/(^|\s)\/\/.*$/gm, "");
+          if (/\bOverride\b|\bDal [AB]\b|[Tt]riaj|\bADMIN\b/.test(metin)) suclular.push(yol);
+        }
+      }
+    };
+    tara(join(__dirname, ".."));
+
+    expect(suclular).toEqual([]);
+  });
+});

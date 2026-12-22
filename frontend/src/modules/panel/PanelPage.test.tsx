@@ -25,6 +25,9 @@ vi.mock("../disiplin/api", () => ({
 
 vi.mock("../okul/api", () => ({ okulApi: okul }));
 
+const kurul = vi.hoisted(() => ({ principalPending: vi.fn() }));
+vi.mock("../kurul/api", () => ({ kurulApi: kurul }));
+
 import PanelPage from "./PanelPage";
 
 const STATUS: SetupStatus = {
@@ -79,6 +82,7 @@ function statValue(label: string): string {
 
 beforeEach(() => {
   okul.getSetupStatus.mockResolvedValue(STATUS);
+  kurul.principalPending.mockResolvedValue({ honor_certificates: [], decisions: [] });
   deadlines.list.mockResolvedValue(ITEMS);
   disciplineCases.listCases.mockResolvedValue([]);
 });
@@ -96,8 +100,23 @@ describe("PanelPage", () => {
     expect(statValue("Personel")).toBe("37");
     expect(statValue("Tatil günü")).toBe("14");
     // GEÇTİ / YAKLAŞIYOR sayıları listeden türetilir.
+    expect(screen.getByText(/bugün 3 işlem bekliyor/)).toBeInTheDocument();
     expect(statValue("Süresi geçmiş")).toBe("1");
     expect(statValue("Süresi yaklaşan")).toBe("1");
+  });
+
+  it("yalnız tarihsiz işler beklerken başlık 0 demez (denetim 22.12.2026)", async () => {
+    deadlines.list.mockResolvedValue([ITEMS[2]]);
+    kurul.principalPending.mockResolvedValue({
+      honor_certificates: [
+        { id: 1, student_name: "Uydurma Öğrenci" },
+        { id: 2, student_name: "Deneme Öğrenci" },
+      ],
+      decisions: [],
+    });
+    renderPage();
+
+    expect(await screen.findByText(/bugün 3 işlem bekliyor/)).toBeInTheDocument();
   });
 
   it("süreleri önem düzeyine göre gruplar; satır dosya detayına bağlanır", async () => {
@@ -105,7 +124,7 @@ describe("PanelPage", () => {
 
     expect(await screen.findByText("Süresi geçmiş (1)")).toBeInTheDocument();
     expect(screen.getByText("Süresi yaklaşan (1)")).toBeInTheDocument();
-    expect(screen.getByText("Bilgi (1)")).toBeInTheDocument();
+    expect(screen.getByText("Tarihsiz bekleyenler (1)")).toBeInTheDocument();
 
     // Tarih GÖRÜNTÜSÜ gg.aa.yyyy; tarihsiz BİLGİ satırı "—".
     expect(screen.getByText("Son gün: 05.03.2026")).toBeInTheDocument();

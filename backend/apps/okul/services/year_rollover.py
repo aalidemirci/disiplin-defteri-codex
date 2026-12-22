@@ -315,8 +315,8 @@ def promote_students(
       o nakil demektir ve md. 157/7-d tekil imhasını serbest bırakır (borç K6).
     - Mezuniyet YÜKSELTMEDEN ÖNCE uygulanır: aksi halde 11'den 12'ye yükselen
       öğrenci aynı koşuda mezun sayılırdı.
-    - GERİ ALINAMAZ: eski sınıf bilgisi saklanmaz (tarihçe tablosu yoktur —
-      tasarım §4.2). UI onayı bunu açıkça söyler.
+    - GERİ ALINAMAZ: öğrenci kartındaki sınıf değişir. Biten yılın sınıfı yalnız geçmiş
+      dosyaların evrakı için saklanır (`StudentClassRecord`). UI onayı bunu açıkça söyler.
     - Ders yılı başına BİR KEZ uygulanır (`promotion_block_reason`); önizleme engelliyken
       de döner ve nedeni `blocked_reason` ile bildirir.
     """
@@ -326,6 +326,15 @@ def promote_students(
         return replace(report, blocked_reason=blocked)
     if blocked:
         raise ValueError(blocked)
+
+    # Geçmiş yılın evrakı o yılki sınıfı basabilsin. Olağan yolda kayıt yeni yıl açılırken
+    # alınmıştır (ezilmez); burada yalnız eksikse — yıl eski sürümde açıldıysa — tamamlanır.
+    current = selectors.active_school_year()
+    previous = (
+        SchoolYear.objects.filter(start_date__lt=current.start_date).first() if current else None
+    )
+    if previous is not None:
+        school_year_service.record_student_classes(previous)
 
     now = timezone.now()
     active = Student.objects.filter(status=StudentStatus.ACTIVE)

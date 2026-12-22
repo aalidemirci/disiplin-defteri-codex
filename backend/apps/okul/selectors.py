@@ -23,6 +23,7 @@ from apps.okul.models import (
     SchoolTerm,
     SchoolYear,
     Student,
+    StudentClassRecord,
     StudentStatus,
 )
 from apps.okul.services import app_password
@@ -35,6 +36,21 @@ def school_years() -> QuerySet[SchoolYear]:
 
 def active_school_year() -> SchoolYear | None:
     return SchoolYear.objects.filter(is_active=True).first()
+
+
+def class_label_in_year(student: Student, year: SchoolYear | None) -> str:
+    """Öğrencinin `year` ders yılındaki sınıfı ("10/A") — geçmiş yılın evrakı bunu basar.
+
+    Aktif yılda (ve yıl bilinmiyorsa) bugünkü sınıf: yıl içinde düzeltilen sınıf yeniden
+    üretilen belgeye yansımalıdır. Geçmiş yılın kaydı yoksa (kayıt tutulmaya başlamadan
+    biten yıl) yine bugünkü sınıf döner — uydurulmaz.
+    """
+    if year is not None and not year.is_active:
+        record = StudentClassRecord.objects.filter(student=student, school_year=year).first()
+        if record is not None:
+            return str(record.class_label)
+    label: str = student.class_label
+    return label
 
 
 def school_terms(*, school_year_id: int) -> QuerySet[SchoolTerm]:

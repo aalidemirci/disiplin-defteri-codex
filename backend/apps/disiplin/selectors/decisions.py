@@ -201,6 +201,26 @@ def decisions_for_case(case: DisciplineCase) -> QuerySet[DisciplineDecision]:
     return case.decisions.select_related("student").prefetch_related("appeals")
 
 
+def same_numbered_decisions(decision: DisciplineDecision) -> list[DisciplineDecision]:
+    """Aynı ders yılında, BAŞKA dosyada aynı karar numarasını taşıyan canlı kararlar.
+
+    Karar defterindeki sıra her ders yılı yeniden başlayabilir; önceki yılın aynı numarası
+    çakışma değildir. Aynı dosyanın öğrencileri tek kararla (tek numarayla) görüşülmüş
+    olabileceğinden aynı dosya sayılmaz. Yalnız UYARI içindir (denetim 22.12.2026).
+    """
+    number = (decision.decision_no or "").strip()
+    if not number or decision.decision_date is None:
+        return []
+    rows = DisciplineDecision.objects.filter(decision_no=number).exclude(case_id=decision.case_id)
+    on = decision.decision_date
+    year = SchoolYear.objects.filter(start_date__lte=on, end_date__gte=on).first()
+    if year is not None:
+        rows = rows.filter(decision_date__range=(year.start_date, year.end_date))
+    else:
+        rows = rows.filter(decision_date__year=on.year)
+    return list(rows.select_related("case", "student").order_by("decision_date", "pk"))
+
+
 def close_eligibility_details(
     case: DisciplineCase, *, today: date | None = None
 ) -> tuple[bool, date | None, str]:

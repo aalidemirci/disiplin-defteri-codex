@@ -65,6 +65,7 @@ from apps.disiplin.selectors.decisions import (
     latest_resolved_appeal,
     penalties_in_force,
     prior_penalties_summary_is_stale,
+    same_numbered_decisions,
     same_year_prior_penalty,
 )
 from apps.disiplin.selectors.document_log import (
@@ -87,7 +88,9 @@ from apps.disiplin.selectors.participants import (
 )
 from apps.disiplin.selectors.precautions import (
     active_precaution,
+    case_school_year,
     cases_awaiting_committee_decision,
+    cases_awaiting_first_step,
     committee_decision_deadline,
     committee_referred_on,
     extensions_for_case,
@@ -115,6 +118,9 @@ __all__ = [
     "cases_awaiting_committee_decision",
     "cases_for_student",
     "close_eligible",
+    "same_numbered_decisions",
+    "case_school_year",
+    "cases_awaiting_first_step",
     "close_eligibility_details",
     "committee_cases_for_minutes",
     "committee_decision_deadline",

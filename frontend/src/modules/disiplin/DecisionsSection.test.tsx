@@ -1650,6 +1650,22 @@ describe("DecisionsSection — 15.11.2026 açık kalemler", () => {
     ).toBeInTheDocument();
   });
 
+  it("aynı karar numarası başka dosyada varsa kartta uyarır (denetim 22.12.2026)", async () => {
+    dapi.listDecisions.mockResolvedValue({
+      decisions: [
+        makeDecision({
+          decision_no: "7",
+          same_number_warnings: ["2025-2026-0003 — UYDURMA ÖĞRENCİ"],
+        }),
+      ],
+      behavior_points: {},
+    });
+    renderSection();
+    expect(await screen.findByText(/2025-2026-0003 — UYDURMA ÖĞRENCİ/)).toHaveTextContent(
+      "Bu karar numarası aynı ders yılında başka dosyada da kullanılmış",
+    );
+  });
+
   it("md. 197: ilk kararın sayısı ve gün sayısı yoksa satır yalnız tarih ve cezayı yazar", async () => {
     dapi.listDecisions.mockResolvedValue({
       decisions: [

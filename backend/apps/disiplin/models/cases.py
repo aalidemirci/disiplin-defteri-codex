@@ -305,7 +305,7 @@ class DisciplineEvent(BaseModel):
         # (`services.cases.advance_to_committee_done`). Eski kayıtların alanları korunur.
 
         if self.is_override and not (self.override_reason or "").strip():
-            errors["override_reason"] = "Override işleminde gerekçe zorunludur."
+            errors["override_reason"] = "Gerekçeli istisnada gerekçe zorunludur."
 
         if errors:
             raise ValidationError(errors)
