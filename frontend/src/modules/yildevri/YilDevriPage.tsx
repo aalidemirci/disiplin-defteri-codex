@@ -783,7 +783,16 @@ function OgrenciAdimi() {
           </div>
         )}
 
-        {uygulanan === null && (
+        {uygulanan === null && onizleme?.blocked_reason && (
+          <p
+            role="status"
+            className="mt-4 flex items-start gap-2 rounded-shape-sm bg-tertiary-container px-4 py-3 text-body-medium text-on-tertiary-container"
+          >
+            <Icon name="info" size="base" />
+            <span>{onizleme.blocked_reason}</span>
+          </p>
+        )}
+        {uygulanan === null && !onizleme?.blocked_reason && (
           <div className="mt-4 flex justify-end">
             <Button icon="moving" onClick={uygula} disabled={busy || rapor === null}>
               {busy ? "Yükseltiliyor…" : "Toplu yükseltmeyi uygula"}

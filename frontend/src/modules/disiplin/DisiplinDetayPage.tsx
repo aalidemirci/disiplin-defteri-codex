@@ -228,18 +228,18 @@ function CloseCaseForm({
       </p>
       {eligible ? (
         <p className="text-body-small text-on-surface-variant">
-          Karar(lar) kesinleşti; dosya kapatılabilir. Kapanış sonrası yeni aşama eklenemez
-          (gerekirse ADMIN aşamayı geri alır).
+          Dosya kapatılabilir. Kapanış sonrası yeni aşama eklenemez (gerekirse “Aşamayı geri al” ile
+          dosya yeniden açılır).
         </p>
       ) : (
         <div className="flex items-start gap-2 rounded-shape-sm bg-tertiary-container px-4 py-3 text-body-small text-on-tertiary-container">
           <Icon name="schedule" size="base" />
           <span>
             Dosya henüz kapatılamaz;{" "}
-            {eligibleReason ||
+            {eligibleReason?.replace(/\.$/, "") ||
               "karar(lar) için kapanış koşulları oluşmadı (onay / tebliğ / itiraz)"}
             {eligibleOn ? ` — en erken ${formatDate(eligibleOn)}` : ""}.
-            {isAdmin && " ADMIN olarak gerekçeyle erken kapatabilirsiniz."}
+            {isAdmin && " Gerekçe yazarak erken kapatabilirsiniz."}
           </span>
         </div>
       )}

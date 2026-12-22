@@ -480,8 +480,15 @@ Bunlar testlerle sabitlenmiş; birini bozan bir değişiklik **gerçek** kusurdu
   yalnız gerekçeli override (iz kaydedilir). **Cezasız karar istisnası** (S9, 14.11.2026):
   "ceza verilmesine yer olmadığı" kararı onaylanıp TEBLİĞ edildikten sonra itiraz süresi
   ve tampon beklenmez (itiraz yolu yok, md. 169/3). Kural karar bazındadır: cezalı
-  kararların süreleri beklenir ve hakkında işlem yapılan her öğrencinin kararı girilmiş
-  olmalıdır.
+  kararların süreleri beklenir. Kurula sevkli (ya da kararı olan) dosyada, cezalı/cezasız
+  ayrımı olmadan, hakkında işlem yapılan HER öğrencinin canlı kararı aranır (md. 191/1;
+  22.12.2026) — eksikse yalnız gerekçeli override. Karar süresi paneli de aşamaya değil
+  kararlara bakar.
+- **İşlem tarihleri ileri olamaz** (22.12.2026): onay, md. 197 iade/sevk, tebliğ, itiraz,
+  sevki ve sonucu, tedbir başlangıcı/sonlanması, ara karar — `services.common.assert_not_future`.
+  İleri olabilenler: toplantı (K7) ve uzaklaştırmanın uygulama başlangıcı.
+- **Toplu sınıf yükseltme** ders yılı başına bir kez, yeni yıl açıldıktan sonra uygulanır
+  (`year_rollover.promotion_block_reason`).
 - **Kapalı dosyada kapanış dayanağı kilitli:** onay, tebliğ, md. 197 iade/sevk ve
   karar düzenleme/silme, karar–toplantı bağının değiştirilmesi, toplantı silme ve EK-1 önceki
   cezalar özetinin yeniden derlenmesi reddedilir;
@@ -572,7 +579,7 @@ Etki × yoğunluk sırasıyla:
 - **Yeni Python bağımlılığı eklersen** `packaging/pyinstaller/disiplin_defteri.spec`
   içindeki `hiddenimports`'u da güncelle (borç K7) — yoksa paket açılmaz, testler
   bunu yakalamaz.
-- **Migration:** `okul` 0006'da, `disiplin` 0020'de (0020 veri göçü: kararları tamam olan
+- **Migration:** `okul` 0007'de (0007 yalnız şema: toplu sınıf yükseltmenin yapıldığı gün), `disiplin` 0020'de (0020 veri göçü: kararları tamam olan
   takılı dosyayı "Kurul kararı" aşamasına geçirir — yalnız düz alan; 0014 dosya numarası sayacı, 0015
   md. 197 özgün ceza + ilk iade tarihi, 0016 önceki cezalar derleme izi, 0017 toplantıda
   başkana vekâlet, 0018 açık kalemler: katılmayan başkanın adı, toplantı anındaki üye tam

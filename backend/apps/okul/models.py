@@ -81,6 +81,11 @@ class SchoolYear(BaseModel):
     start_date = models.DateField("başlangıç")
     end_date = models.DateField("bitiş")
     is_active = models.BooleanField("aktif", default=False)
+    # Toplu sınıf yükseltme bu yıl için uygulandı mı (yıl devri; denetim 22.12.2026):
+    # yükseltme geri alınamaz, ikinci kez uygulanırsa herkes bir sınıf daha atlardı.
+    students_promoted_on = models.DateField(
+        "toplu sınıf yükseltme tarihi", null=True, blank=True, editable=False
+    )
 
     class Meta:
         verbose_name = "ders yılı"

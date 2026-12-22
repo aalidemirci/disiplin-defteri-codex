@@ -63,6 +63,8 @@ export interface PromotionReport {
   skipped_no_level: number;
   skipped_out_of_range: number;
   moves: LevelMove[];
+  /** Boş değilse yükseltme uygulanamaz (yıl başına bir kez); neden kullanıcıya yazılır. */
+  blocked_reason: string;
 }
 
 export const yilDevriApi = {

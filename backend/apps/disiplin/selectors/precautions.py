@@ -104,19 +104,19 @@ def active_precaution(case: DisciplineCase, student_id: int) -> DisciplinePrecau
 def cases_awaiting_committee_decision(through_date: date) -> list[tuple[DisciplineCase, date]]:
     """Kurul karar süresi `through_date`'e kadar dolan/dolacak açık dosyalar + son günleri.
 
-    Kurula sevk edilmiş, henüz kurul kararı verilmemiş (COMMITTEE_DONE/CLOSED
-    değil) ve kapatılmamış dosyalar taranır; her biri için deadline hesaplanır
+    Kurula sevk edilmiş ve kapatılmamış dosyalar taranır; her biri için deadline hesaplanır
     (uzatma dahil). "Yaklaşan Süreler" paneli bunu okur. (case, deadline) döner.
 
     Bütün suçlananlar hakkında (canlı) karar girilmiş dosya da listelenmez: kurul
-    "karara bağlamıştır" (md. 192/3); COMMITTEE_DONE olayı henüz eklenmemiş diye
-    süresinde verilmiş karar için GEÇTİ alarmı yanıltıcıdır.
+    "karara bağlamıştır" (md. 192/3). Ölçüt AŞAMA DEĞİL, kararların kendisidir (denetim
+    22.12.2026): karar silinince ya da karardan sonra dosyaya öğrenci eklenince aşama
+    COMMITTEE_DONE'da kalır; aşamaya bakılırsa kararı eksik dosya panelden düşerdi.
     """
     from apps.disiplin.models import DisciplineDecision
 
     open_cases = (
         DisciplineCase.objects.filter(closed_at__isnull=True, events__stage=CaseStage.DECIDED)
-        .exclude(current_stage__in=[CaseStage.COMMITTEE_DONE, CaseStage.CLOSED])
+        .exclude(current_stage=CaseStage.CLOSED)
         .distinct()
     )
     result: list[tuple[DisciplineCase, date]] = []

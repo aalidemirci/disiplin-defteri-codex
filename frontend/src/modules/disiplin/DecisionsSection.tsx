@@ -1727,6 +1727,7 @@ function ApprovalForm({
         <TextField
           label="Onay tarihi"
           type="date"
+          max={todayIso()}
           value={approvedOn}
           onChange={(e) => setApprovedOn(e.target.value)}
         />
@@ -1835,6 +1836,7 @@ function ReviewForm({
         label={isRefer ? "Gönderme tarihi" : "İade tarihi"}
         type="date"
         required
+        max={todayIso()}
         value={decidedOn}
         onChange={(e) => setDecidedOn(e.target.value)}
       />
@@ -1895,6 +1897,7 @@ function NotifyForm({
         label="Tebliğ tarihi"
         type="date"
         required
+        max={todayIso()}
         value={notifiedOn}
         onChange={(e) => setNotifiedOn(e.target.value)}
       />
@@ -1953,6 +1956,7 @@ function PenaltyRemovalForm({
         label="Öğretmenler kurulu karar tarihi"
         type="date"
         required
+        max={todayIso()}
         value={removedOn}
         onChange={(e) => setRemovedOn(e.target.value)}
       />
@@ -2007,6 +2011,7 @@ function ESchoolForm({
         label="e-Okul'a işlenme tarihi"
         type="date"
         required
+        max={todayIso()}
         value={processedOn}
         onChange={(e) => setProcessedOn(e.target.value)}
       />
@@ -2591,6 +2596,7 @@ function AddAppealForm({
           label="Başvuru tarihi"
           type="date"
           required
+          max={todayIso()}
           value={filedOn}
           onChange={(e) => setFiledOn(e.target.value)}
         />
@@ -2658,6 +2664,7 @@ function ForwardAppealForm({
         label="Sevk tarihi"
         type="date"
         required
+        max={todayIso()}
         value={forwardedOn}
         onChange={(e) => setForwardedOn(e.target.value)}
       />
@@ -2752,6 +2759,7 @@ function ResolveAppealForm({
           label="Sonuç tarihi"
           type="date"
           required
+          max={todayIso()}
           value={resultedOn}
           onChange={(e) => setResultedOn(e.target.value)}
         />

@@ -28,7 +28,7 @@ from apps.disiplin.models import (
     PenaltyType,
 )
 from apps.disiplin.services.cases import advance_to_committee_done
-from apps.disiplin.services.common import case_has_student
+from apps.disiplin.services.common import assert_not_future, case_has_student
 from apps.okul.services.calendar import is_school_open_day, is_working_day
 
 #: Onaylayan merciden bir üst itiraz mercii (md. 169/3-4: kararı onaylayan kurul aynı
@@ -753,6 +753,7 @@ def set_decision_approval(
     if approval_status == DecisionApprovalStatus.APPROVED:
         if approved_on is None:
             raise ValueError("Onay tarihi zorunludur.")
+        assert_not_future(approved_on, "Onay tarihi")
         if approved_on < decision.decision_date:
             raise ValueError("Onay tarihi karar tarihinden önce olamaz.")
         # Onaysız karar tebliğ edilemez (md. 163/2): yeniden onay, kaydı "onaydan
@@ -944,6 +945,7 @@ def record_principal_review(
         raise ValueError("Kurula iade / ilçeye sevk için gerekçe zorunludur (md. 197).")
     if decision.notified_at is not None:
         raise ValueError("Tebliğ edilmiş karar kurula iade edilemez / ilçeye gönderilemez.")
+    assert_not_future(decided_on, "İade / sevk tarihi")
     if decided_on < decision.decision_date:
         raise ValueError("İade / sevk tarihi karar tarihinden önce olamaz.")
     if action == "RETURN":
@@ -1020,6 +1022,7 @@ def notify_decision(
         )
     if decision.appeals.exists():
         raise ValueError("İtirazı olan kararın tebliğ tarihi değiştirilemez.")
+    assert_not_future(notified_on, "Tebliğ tarihi")
     if decision.approved_at is not None and notified_on < decision.approved_at:
         raise ValueError("Tebliğ tarihi onay tarihinden önce olamaz.")
     if notified_on < decision.decision_date:
@@ -1088,6 +1091,7 @@ def file_appeal(
         raise ValueError("'Ceza verilmesine yer olmadığı' kararına itiraz yolu yoktur (md. 169/3).")
     if decision.notified_at is None or decision.appeal_deadline is None:
         raise ValueError("İtiraz için karar önce tebliğ edilmelidir (md. 169/3).")
+    assert_not_future(filed_on, "İtiraz tarihi")
     if filed_on < decision.notified_at:
         raise ValueError("İtiraz tarihi tebliğ tarihinden önce olamaz (md. 169/3).")
     if decision.appeals.filter(resulted_on__isnull=False).exists():
@@ -1146,6 +1150,7 @@ def forward_appeal(appeal: DisciplineAppeal, *, forwarded_on: date) -> Disciplin
     """İtirazın üst kurula sevkini kaydeder (md. 169/3 — en geç 5 iş günü)."""
     if appeal.result != AppealResult.PENDING:
         raise ValueError("Sonuçlanmış itirazın sevk tarihi değiştirilemez.")
+    assert_not_future(forwarded_on, "Sevk tarihi")
     if forwarded_on < appeal.filed_on:
         raise ValueError("Sevk tarihi itiraz başvuru tarihinden önce olamaz.")
     appeal.forwarded_on = forwarded_on
@@ -1181,6 +1186,7 @@ def resolve_appeal(
         raise ValueError("Geçersiz itiraz sonucu.")
     if appeal.result != AppealResult.PENDING:
         raise ValueError("İtiraz zaten sonuçlanmış; itiraz sonucu kesindir (md. 169/4).")
+    assert_not_future(resulted_on, "İtiraz sonuç tarihi")
     if resulted_on < appeal.filed_on:
         raise ValueError("Sonuç tarihi itiraz başvuru tarihinden önce olamaz.")
     decision = appeal.decision

@@ -77,6 +77,7 @@ const ONIZLEME: PromotionReport = {
     { from_level: 10, to_level: 11, count: 12 },
     { from_level: 11, to_level: 12, count: 8 },
   ],
+  blocked_reason: "",
 };
 
 function sayfaCiz() {
@@ -278,6 +279,22 @@ describe("YilDevriPage — 5. Öğrenciler", () => {
       expect(yapi.promoteStudents).toHaveBeenCalledWith({ apply: true, graduateFinalLevel: true }),
     );
     expect(await screen.findByText(/30 öğrenci yükseltildi/)).toBeInTheDocument();
+  });
+
+  it("bu yıl uygulanmışsa düğme yerine nedenini yazar (denetim 22.12.2026)", async () => {
+    yapi.promoteStudents.mockResolvedValue({
+      ...ONIZLEME,
+      blocked_reason: "2026-2027 ders yılı için toplu yükseltme uygulandı.",
+    });
+    const user = userEvent.setup();
+    sayfaCiz();
+    await screen.findByText("1. Hazırlık");
+    await ileri(user, 4);
+
+    expect(await screen.findByText(/için toplu yükseltme uygulandı/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Toplu yükseltmeyi uygula/ }),
+    ).not.toBeInTheDocument();
   });
 
   it("12'leri mezun etme seçeneği kapatılınca önizleme yeniden alınır", async () => {
