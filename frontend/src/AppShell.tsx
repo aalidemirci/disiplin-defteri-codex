@@ -132,16 +132,13 @@ function SidebarContent({
           <Icon name="info" size="xl" filled className="relative z-10 shrink-0 opacity-95" />
           {!collapsed && <span className="relative z-10 truncate">Hakkında ve Lisans</span>}
         </NavLink>
-        <DensitySwitcher
-          collapsed={collapsed}
-          className="text-on-sidebar-muted hover:bg-white/8 hover:text-on-sidebar"
-        />
+        <DensitySwitcher collapsed={collapsed} onSidebar />
         <div
           className={`flex min-h-10 items-center rounded-shape-md ${
             collapsed ? "justify-center" : "gap-1 px-1"
           }`}
         >
-          <ThemeSwitcher className="text-on-sidebar-muted hover:bg-white/8 hover:text-on-sidebar" />
+          <ThemeSwitcher onSidebar />
           {!collapsed && <span className="text-label-large text-on-sidebar-muted">Tema</span>}
         </div>
       </div>

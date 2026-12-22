@@ -15,8 +15,8 @@ import type { CaseStage, DisciplineEvent, GeneratableDocType } from "./api";
 export type CaseBranch = "A" | "B" | null;
 
 export const BRANCH_TR: Record<"A" | "B", string> = {
-  A: "Dal A · uyarı",
-  B: "Dal B · kurul",
+  A: "Müdür uyarısı",
+  B: "Disiplin kurulu",
 };
 
 /** EN SON DECIDED olayının müdür kararlarından dalı türetir. Karar yoksa null.

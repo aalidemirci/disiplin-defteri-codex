@@ -257,7 +257,7 @@ def test_tutanak_bos_kapsamda_uretilemez() -> None:
 def test_tutanak_dal_b_dosyayi_reddeder() -> None:
     _setup_school()
     case, _s = _committee_case()
-    with pytest.raises(ValueError, match="Dal B"):
+    with pytest.raises(ValueError, match="kurula sevk edilmiş"):
         purge_service.issue_record(case_ids=[case.pk], confirmed=True)
 
 

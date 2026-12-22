@@ -41,6 +41,18 @@ def eski_yil() -> SchoolYear:
     return year
 
 
+@pytest.fixture
+def yeni_yil(eski_yil: SchoolYear) -> SchoolYear:
+    """Yeni ders yılına geçilmiş (devrin 1. adımı) — toplu yükseltmenin ön koşulu."""
+    return year_rollover.create_next_school_year(
+        name="2026-2027", start_date=date(2026, 9, 7), end_date=date(2027, 6, 25)
+    ).school_year
+
+
+# Yükseltme aktif yılın bitişine bakar; testler takvimden bağımsız kalsın.
+BUGUN = date(2026, 9, 10)
+
+
 def _ogrenci(*, level: int | None, no: str, status: str = StudentStatus.ACTIVE) -> Student:
     student: Student = Student.objects.create(
         first_name="EMRE",
@@ -214,6 +226,44 @@ class TestCaseNoAfterRollover:
 # 4. Toplu sınıf yükseltme
 # ---------------------------------------------------------------------------
 @pytest.mark.django_db
+class TestPromoteStudentsBirKez:
+    """Denetim 22.12.2026: yükseltme yıl başına BİR KEZ, yeni yıl açıldıktan sonra."""
+
+    def test_ikinci_uygulama_reddedilir(self, yeni_yil: SchoolYear) -> None:
+        dokuz = _ogrenci(level=9, no="1901")
+        year_rollover.promote_students(apply=True, today=BUGUN)
+        yeni_yil.refresh_from_db()
+        assert yeni_yil.students_promoted_on == BUGUN
+
+        with pytest.raises(ValueError, match="ikinci kez uygulanamaz"):
+            year_rollover.promote_students(apply=True, today=BUGUN)
+        dokuz.refresh_from_db()
+        assert dokuz.class_level == 10
+        onizleme = year_rollover.promote_students(apply=False, today=BUGUN)
+        assert "10.09.2026" in onizleme.to_dict()["blocked_reason"]
+
+    def test_yeni_yil_acilmadan_reddedilir(self, eski_yil: SchoolYear) -> None:
+        _ogrenci(level=9, no="1902")
+        with pytest.raises(ValueError, match="yeni ders yılı açıldıktan"):
+            year_rollover.promote_students(apply=True, today=date(2026, 6, 1))
+
+    def test_biten_yil_aktifken_reddedilir(self, yeni_yil: SchoolYear) -> None:
+        with pytest.raises(ValueError, match="yeni ders yılı açıldıktan"):
+            year_rollover.promote_students(apply=True, today=date(2027, 7, 1))
+
+    def test_sonraki_yil_yeniden_uygulanir(self, yeni_yil: SchoolYear) -> None:
+        dokuz = _ogrenci(level=9, no="1903")
+        year_rollover.promote_students(apply=True, today=BUGUN)
+        year_rollover.create_next_school_year(
+            name="2027-2028", start_date=date(2027, 9, 6), end_date=date(2028, 6, 23)
+        )
+        year_rollover.promote_students(apply=True, today=date(2027, 9, 10))
+        dokuz.refresh_from_db()
+        assert dokuz.class_level == 11
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("yeni_yil")
 class TestPromoteStudents:
     def test_yukseltme_kaydirmasizdir(self) -> None:
         """9→10, 10→11, 11→12 TEK adımdır; 9. sınıf öğrencisi 11 OLMAZ."""
@@ -221,7 +271,7 @@ class TestPromoteStudents:
         on = _ogrenci(level=10, no="2002")
         onbir = _ogrenci(level=11, no="2003")
 
-        rapor = year_rollover.promote_students(apply=True)
+        rapor = year_rollover.promote_students(apply=True, today=BUGUN)
 
         dokuz.refresh_from_db()
         on.refresh_from_db()
@@ -235,7 +285,7 @@ class TestPromoteStudents:
 
     def test_12ler_mezun_isaretlenir_kayit_silinmez(self) -> None:
         oniki = _ogrenci(level=12, no="2004")
-        rapor = year_rollover.promote_students(graduate_final_level=True, apply=True)
+        rapor = year_rollover.promote_students(graduate_final_level=True, apply=True, today=BUGUN)
 
         oniki.refresh_from_db()
         # Borç K6: mezun "Ayrıldı" (nakil) DEĞİL, ayrı durumdur.
@@ -250,7 +300,7 @@ class TestPromoteStudents:
         onbir = _ogrenci(level=11, no="2005")
         oniki = _ogrenci(level=12, no="2006")
 
-        year_rollover.promote_students(graduate_final_level=True, apply=True)
+        year_rollover.promote_students(graduate_final_level=True, apply=True, today=BUGUN)
 
         onbir.refresh_from_db()
         oniki.refresh_from_db()
@@ -260,7 +310,7 @@ class TestPromoteStudents:
 
     def test_12ler_secenekle_dokunulmaz_kalir(self) -> None:
         oniki = _ogrenci(level=12, no="2007")
-        rapor = year_rollover.promote_students(graduate_final_level=False, apply=True)
+        rapor = year_rollover.promote_students(graduate_final_level=False, apply=True, today=BUGUN)
 
         oniki.refresh_from_db()
         assert oniki.status == StudentStatus.ACTIVE
@@ -270,7 +320,7 @@ class TestPromoteStudents:
 
     def test_pasif_ogrenci_yukseltilmez(self) -> None:
         ayrilmis = _ogrenci(level=10, no="2008", status=StudentStatus.LEFT)
-        rapor = year_rollover.promote_students(apply=True)
+        rapor = year_rollover.promote_students(apply=True, today=BUGUN)
 
         ayrilmis.refresh_from_db()
         assert ayrilmis.class_level == 10
@@ -279,7 +329,7 @@ class TestPromoteStudents:
 
     def test_sinifsiz_ogrenci_atlanir(self) -> None:
         sinifsiz = _ogrenci(level=None, no="2009")
-        rapor = year_rollover.promote_students(apply=True)
+        rapor = year_rollover.promote_students(apply=True, today=BUGUN)
 
         sinifsiz.refresh_from_db()
         assert sinifsiz.class_level is None
@@ -312,7 +362,7 @@ class TestPromoteStudents:
     def test_aralik_disi_seviye_yukseltilmez(self) -> None:
         """9-12 dışı (bozuk/eski veri) seviye SESSİZCE kaydırılmaz, raporlanır."""
         garip = _ogrenci(level=5, no="2015")
-        rapor = year_rollover.promote_students(apply=True)
+        rapor = year_rollover.promote_students(apply=True, today=BUGUN)
 
         garip.refresh_from_db()
         assert garip.class_level == 5
@@ -392,7 +442,10 @@ class TestYearRolloverApi:
         dokuz.refresh_from_db()
         assert dokuz.class_level == 9
 
-    def test_yukseltme_ucu_uygular(self, client: APIClient) -> None:
+    def test_yukseltme_ucu_uygular(
+        self, client: APIClient, yeni_yil: SchoolYear, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr("django.utils.timezone.localdate", lambda: BUGUN)
         dokuz = _ogrenci(level=9, no="4002")
         oniki = _ogrenci(level=12, no="4003")
         resp = client.post(

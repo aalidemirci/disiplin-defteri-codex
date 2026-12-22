@@ -4,13 +4,14 @@ OYS'de günlük Celery görevi (`daily_discipline_deadline_check`) bildirim
 yayınlıyordu; standalone'da panel açılışta + periyodik senkron çağrılan tek
 fonksiyondan beslenir: `collect_deadline_items(today)`.
 
-Beş bölüm (tasarım §4.5):
+Bölümler (ilk beşi tasarım §4.5):
 1. İtiraz sevk süreleri (md. 169/3 — başvuru + 5 iş günü)
 2. Kurul karar süreleri (md. 192/3 — kurula geliş + 10 iş günü, uzatma dahil)
 3. Tedbir süreleri (md. 175 — bitiş / işleme başlama)
 4. Tebliğ bekleyen kararlar (tarihsiz — BİLGİ)
 5. e-Okul'a işlenmesi beklenen kesinleşmiş cezalar (BİLGİ)
 6. Kapanışa hazır dosyalar (`close_eligible` — BİLGİ)
+7. Müdür kararından önce uzun süredir bekleyen dosyalar (yasal süre değil — BİLGİ)
 
 Öğe biçimi: {severity, case_no, title, due_date, statute_ref, link}.
 """
@@ -37,6 +38,16 @@ class Severity:
 
 #: "Yaklaşıyor" penceresi: bugünden itibaren bu kadar İŞ GÜNÜ içinde dolan süreler.
 UPCOMING_WORKING_DAYS = 5
+
+#: Müdür kararından önce bu kadar İŞ GÜNÜ işlem görmeyen dosya hatırlatılır. Yasal süre
+#: DEĞİLDİR (yönetmelik bu aşamalara süre koymaz) — denetim 22.12.2026.
+STALE_CASE_WORKING_DAYS = 10
+
+_WAITING_FOR: dict[str, str] = {
+    CaseStage.PETITION: "Dilekçe işlem bekliyor",
+    CaseStage.GUIDANCE_REFERRED: "Rehberlikten dönüş bekleniyor",
+    CaseStage.GUIDANCE_RETURNED: "Müdür kararı bekleniyor",
+}
 
 
 @dataclass
@@ -91,7 +102,11 @@ def collect_deadline_items(today: date) -> list[DeadlineItem]:
             DeadlineItem(
                 severity=_severity_for(deadline, today),
                 case_no=case.case_no,
-                title="Kurul karar süresi doluyor (kurula geliş + 10 iş günü)",
+                title=(
+                    "Kurul karar süresi geçti (kurula geliş + 10 iş günü)"
+                    if deadline < today
+                    else "Kurul karar süresi doluyor (kurula geliş + 10 iş günü)"
+                ),
                 due_date=deadline,
                 statute_ref="md. 192/3",
                 link=f"/disiplin/{case.pk}",
@@ -118,7 +133,10 @@ def collect_deadline_items(today: date) -> list[DeadlineItem]:
         thresholds.append(
             (
                 precaution.end_date,
-                "Tedbir süresi doluyor (10 iş günü; MEM onayıyla iki kez uzatılabilir)" f" — {who}",
+                f"Tedbir süresi doldu — {who}"
+                if precaution.end_date < today
+                else "Tedbir süresi doluyor (10 iş günü; MEM onayıyla iki kez uzatılabilir)"
+                f" — {who}",
             )
         )
         for due, title in thresholds:
@@ -229,6 +247,24 @@ def collect_deadline_items(today: date) -> list[DeadlineItem]:
                     link=f"/disiplin/{case.pk}",
                 )
             )
+
+    # 7) Müdür kararından önceki aşamada bekleyen dosyalar (BİLGİ) — yasal süre değil, hatırlatma.
+    for case, last_step in selectors.cases_awaiting_first_step(today):
+        reminder_due = add_working_days(
+            last_step, STALE_CASE_WORKING_DAYS, is_working_day=is_working_day
+        )
+        if reminder_due > today:
+            continue
+        items.append(
+            DeadlineItem(
+                severity=Severity.INFO,
+                case_no=case.case_no,
+                title=f"{_WAITING_FOR[case.current_stage]} — {last_step:%d.%m.%Y} tarihinden beri",
+                due_date=None,
+                statute_ref="",
+                link=f"/disiplin/{case.pk}",
+            )
+        )
 
     order = {Severity.OVERDUE: 0, Severity.UPCOMING: 1, Severity.INFO: 2}
     items.sort(key=lambda i: (order[i.severity], i.due_date or date.max, i.case_no))

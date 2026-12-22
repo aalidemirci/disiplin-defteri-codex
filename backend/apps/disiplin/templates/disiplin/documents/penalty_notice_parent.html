@@ -7,7 +7,28 @@ tutulmaz → elle. Antet shared (Kaymakamlık ev stili). Form-14 (öğrenci) ayr
 savunma tutanağı (Form-11) kaydı varsa basılır (md. 194/1).
 Saha denetimi 14.11.2026: olay tarihi EK-1 anlatısında kayıtlıysa basılır (yoksa elle);
 cezasız kararda örnek şerh "ceza" demez; ceza sonradan üst kurulca değiştirildiyse
-`penalty_change_note` ayrı paragrafta basılır.{% endcomment %}
+`penalty_change_note` ayrı paragrafta basılır.
+Sığdırma (denetim 22.12.2026): `compact` / `keep_signatures` yalnız belge bir sayfaya sığmadığında
+verilir (`documents.render_signed_paged`); sığan belgede çıktı bayt bayt aynıdır.{% endcomment %}
+{% block extra_style %}{% if compact %}<style>
+  @page { margin: 1.0cm 1.6cm 1.1cm 1.6cm; }
+  body { line-height: 1.25; }
+  .rule { margin: 4pt 0 2pt; }
+  .doc-title { margin: 6pt 0 1pt; }
+  .doc-subtitle { margin-bottom: 4pt; }
+  .info { margin: 4pt 0 0; }
+  .info td { padding: 3pt 8pt; }
+  .para { margin: 5pt 0; line-height: 1.32; }
+  .section { margin-top: 6pt; }
+  .field-box { padding: 4pt 8pt; }
+  .doc-table { margin: 4pt 0; }
+  .doc-table td, .doc-table th { padding: 3pt 7pt; }
+  .signature { margin-top: 10pt; }
+  .sig-grid { margin-top: 12pt; }
+  .sig-grid .space { height: 24pt; }
+</style>{% elif keep_signatures %}<style>
+  .sig-grid { break-before: avoid; page-break-before: avoid; }
+</style>{% endif %}{% endblock %}
 {% block content %}
 <div class="doc-title">{% if decision.penalty_type == 'NO_PENALTY' %}VELİYE DİSİPLİN KURULU KARARI TEBLİĞİ{% else %}VELİYE DİSİPLİN CEZASI TEBLİĞİ{% endif %}</div>
 <div class="doc-subtitle">Form-15 · MEB Ortaöğretim Kurumları Yönetmeliği md. 169/5</div>

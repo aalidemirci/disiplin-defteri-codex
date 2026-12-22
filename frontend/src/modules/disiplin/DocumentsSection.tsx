@@ -1041,7 +1041,7 @@ function GenerateDocumentForm({
       {branch === "A" && (
         <p className="rounded-shape-sm bg-surface-container px-3 py-2 text-body-small text-on-surface-variant">
           <Icon name="filter_alt" size="sm" className="mr-1 align-middle" />
-          Dal A (müdür uyarısı) dosyası — disiplin kurulu formları bu listede gösterilmez.
+          Müdür uyarısı dosyası — disiplin kurulu formları bu listede gösterilmez.
         </p>
       )}
 

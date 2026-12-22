@@ -28,7 +28,7 @@ EKRANI ayrı disiplin uçlarından okur — `GET /discipline/cases/` ve
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Any
 
@@ -117,6 +117,8 @@ class PromotionReport:
     skipped_no_level: int
     skipped_out_of_range: int
     moves: tuple[LevelMove, ...]
+    # Boş değilse yükseltme uygulanamaz; arayüz düğme yerine bu metni gösterir (§7.6).
+    blocked_reason: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -129,6 +131,7 @@ class PromotionReport:
             "skipped_no_level": self.skipped_no_level,
             "skipped_out_of_range": self.skipped_out_of_range,
             "moves": [m.to_dict() for m in self.moves],
+            "blocked_reason": self.blocked_reason,
         }
 
 
@@ -242,6 +245,34 @@ def create_next_school_year(
 # ---------------------------------------------------------------------------
 # 3. Toplu sınıf yükseltme (e-Okul yeniden import'una ALTERNATİF)
 # ---------------------------------------------------------------------------
+def promotion_block_reason(*, today: date | None = None) -> str:
+    """Toplu yükseltme NEDEN uygulanamaz — uygulanabiliyorsa boş (denetim 22.12.2026).
+
+    Yükseltme yıl devrinin adımıdır ve geri alınamaz: yeni ders yılına geçildikten sonra,
+    o yıl için BİR KEZ uygulanır. Ölçüt aktif yıldır; yeni yıl açılmadan (tek ders yılı
+    varken ya da biten yıl hâlâ aktifken) uygulanırsa devirde öğrenciler ikinci kez
+    yükseltilirdi.
+    """
+    year = selectors.active_school_year()
+    if year is None:
+        return "Aktif ders yılı yok; önce yeni ders yılını açın."
+    if year.students_promoted_on is not None:
+        return (
+            f"{year.name} ders yılı için toplu yükseltme {year.students_promoted_on:%d.%m.%Y} "
+            "tarihinde uygulandı; ikinci kez uygulanamaz. Yanlış kalan sınıfları güncel "
+            "listeyi yeniden aktararak ya da öğrenci kartından düzeltin."
+        )
+    if (
+        not SchoolYear.objects.filter(start_date__lt=year.start_date).exists()
+        or (today or timezone.localdate()) > year.end_date
+    ):
+        return (
+            f"Aktif ders yılı hâlâ {year.name}; toplu yükseltme yeni ders yılı açıldıktan "
+            "sonra uygulanır. Önce 'Yeni ders yılı' adımını tamamlayın."
+        )
+    return ""
+
+
 def _build_report(*, graduate_final_level: bool, applied: bool) -> PromotionReport:
     """Sayımları tek yerden üretir — önizleme ve uygulama AYNI raporu döndürür."""
     counts = selectors.active_student_level_counts()
@@ -269,7 +300,9 @@ def _build_report(*, graduate_final_level: bool, applied: bool) -> PromotionRepo
 
 
 @transaction.atomic
-def promote_students(*, graduate_final_level: bool = True, apply: bool = False) -> PromotionReport:
+def promote_students(
+    *, graduate_final_level: bool = True, apply: bool = False, today: date | None = None
+) -> PromotionReport:
     """Aktif öğrencileri bir üst sınıfa taşır. `apply=False` iken HİÇBİR ŞEY yazmaz.
 
     Kurallar:
@@ -282,12 +315,26 @@ def promote_students(*, graduate_final_level: bool = True, apply: bool = False) 
       o nakil demektir ve md. 157/7-d tekil imhasını serbest bırakır (borç K6).
     - Mezuniyet YÜKSELTMEDEN ÖNCE uygulanır: aksi halde 11'den 12'ye yükselen
       öğrenci aynı koşuda mezun sayılırdı.
-    - GERİ ALINAMAZ: eski sınıf bilgisi saklanmaz (tarihçe tablosu yoktur —
-      tasarım §4.2). UI onayı bunu açıkça söyler.
+    - GERİ ALINAMAZ: öğrenci kartındaki sınıf değişir. Biten yılın sınıfı yalnız geçmiş
+      dosyaların evrakı için saklanır (`StudentClassRecord`). UI onayı bunu açıkça söyler.
+    - Ders yılı başına BİR KEZ uygulanır (`promotion_block_reason`); önizleme engelliyken
+      de döner ve nedeni `blocked_reason` ile bildirir.
     """
+    blocked = promotion_block_reason(today=today)
     report = _build_report(graduate_final_level=graduate_final_level, applied=apply)
     if not apply:
-        return report
+        return replace(report, blocked_reason=blocked)
+    if blocked:
+        raise ValueError(blocked)
+
+    # Geçmiş yılın evrakı o yılki sınıfı basabilsin. Olağan yolda kayıt yeni yıl açılırken
+    # alınmıştır (ezilmez); burada yalnız eksikse — yıl eski sürümde açıldıysa — tamamlanır.
+    current = selectors.active_school_year()
+    previous = (
+        SchoolYear.objects.filter(start_date__lt=current.start_date).first() if current else None
+    )
+    if previous is not None:
+        school_year_service.record_student_classes(previous)
 
     now = timezone.now()
     active = Student.objects.filter(status=StudentStatus.ACTIVE)
@@ -301,6 +348,9 @@ def promote_students(*, graduate_final_level: bool = True, apply: bool = False) 
         class_level__gte=FIRST_CLASS_LEVEL,
         class_level__lt=FINAL_CLASS_LEVEL,
     ).update(class_level=F("class_level") + 1, updated_at=now)
+    SchoolYear.objects.filter(is_active=True).update(
+        students_promoted_on=today or timezone.localdate(), updated_at=now
+    )
     return report
 
 

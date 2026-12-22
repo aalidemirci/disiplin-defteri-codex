@@ -261,7 +261,7 @@ describe("DisiplinDetayPage — müdür değerlendirmesi seçenekleri erişilebi
     renderPage();
 
     await screen.findByText("İlgili öğrenciler");
-    await user.click(screen.getByRole("button", { name: /Override \(aşama atla\)/ }));
+    await user.click(screen.getByRole("button", { name: /Aşama atla \(gerekçeli\)/ }));
 
     const grup = await screen.findByRole("radiogroup", {
       name: /Müdür değerlendirmesi \/ sevk kararı/,
@@ -374,11 +374,11 @@ describe("DisiplinDetayPage — gerekçe metinleri gerçeğe hizalı (bulgu #11)
     renderPage();
 
     await screen.findByText("İlgili öğrenciler");
-    await user.click(screen.getByRole("button", { name: /Override \(aşama atla\)/ }));
+    await user.click(screen.getByRole("button", { name: /Aşama atla \(gerekçeli\)/ }));
 
-    // Override gerekçesi GERÇEKTEN saklanır (DisciplineEvent.override_reason) —
+    // Aşama atlama gerekçesi GERÇEKTEN saklanır (DisciplineEvent.override_reason) —
     // yanlış olan, olmayan bir AccessLog'a atıf yapılmasıydı.
-    expect(await screen.findByLabelText(/Override gerekçesi/)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Aşama atlama gerekçesi/)).toBeInTheDocument();
     expect(screen.queryByText(/AccessLog/)).toBeNull();
     expect(screen.getByText(/zaman çizelgesinde/i)).toBeInTheDocument();
   });
@@ -474,7 +474,7 @@ function bosListeler() {
 }
 
 describe("DisiplinDetayPage — müdür uyarısı silme (A1, tek yönlü kapan)", () => {
-  it("onaylı 'Sil' uyarıyı siler; uyarı listesi ve triaj önerisi tazelenir", async () => {
+  it("onaylı 'Sil' uyarıyı siler; uyarı listesi ve yönlendirme önerisi tazelenir", async () => {
     bosListeler();
     dapi.listWarnings.mockResolvedValueOnce([UYARI]).mockResolvedValue([]);
     dapi.deleteWarning.mockResolvedValue(undefined);
@@ -977,8 +977,8 @@ describe("DisiplinDetayPage — S10: md. 157/7-e engeli ayrı onay ister", () =>
     renderPage();
 
     await screen.findByText("İlgili öğrenciler");
-    await user.click(screen.getByRole("button", { name: /Override \(aşama atla\)/ }));
-    await user.type(await screen.findByLabelText(/Override gerekçesi/), "Rehberlik atlandı.");
+    await user.click(screen.getByRole("button", { name: /Aşama atla \(gerekçeli\)/ }));
+    await user.type(await screen.findByLabelText(/Aşama atlama gerekçesi/), "Rehberlik atlandı.");
 
     // Kurula sevk seçiliyken ayrı onay sunulmaz.
     await user.click(screen.getByRole("radio", { name: "Disiplin Kuruluna sevk" }));
@@ -1048,8 +1048,8 @@ describe("DisiplinDetayPage — S10: md. 157/7-e engeli ayrı onay ister", () =>
     renderPage();
 
     await screen.findByText("İlgili öğrenciler");
-    await user.click(screen.getByRole("button", { name: /Override \(aşama atla\)/ }));
-    await user.type(await screen.findByLabelText(/Override gerekçesi/), "Rehberlik atlandı.");
+    await user.click(screen.getByRole("button", { name: /Aşama atla \(gerekçeli\)/ }));
+    await user.type(await screen.findByLabelText(/Aşama atlama gerekçesi/), "Rehberlik atlandı.");
     await user.click(screen.getByRole("radio", { name: "Yazılı uyarı" }));
     expect(screen.queryByRole("checkbox", { name: KUTU })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Aşamayı ekle" }));

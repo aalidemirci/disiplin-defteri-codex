@@ -21,6 +21,11 @@ from apps.disiplin.models import (
 from apps.disiplin.services.common import assert_not_future, case_has_student
 from apps.okul.services.calendar import is_working_day
 
+#: Kurul süre uzatmasında YAZIM HATASI sınırı (denetim 22.12.2026: 400 iş günü kabul
+#: ediliyordu). Yasal sınır DEĞİLDİR: md. 192/3 uzatmayı "ancak bir kez" ile sınırlar, gün
+#: sayısı vermez. Olağan sürenin (10 iş günü) üç katı hiçbir gerçek kaydı engellemez.
+EXTENSION_SANITY_MAX_WORKING_DAYS = 30
+
 
 def _assert_case_open(case: DisciplineCase, what: str) -> None:
     """Kapalı dosyada tedbir ve kurul süre uzatması işlemi yapılmaz.
@@ -58,6 +63,11 @@ def create_extension(
     _assert_case_open(case, "kurul süre uzatması eklenemez")
     if requested_days < 1:
         raise ValueError("Uzatma süresi en az 1 iş günü olmalıdır.")
+    if requested_days > EXTENSION_SANITY_MAX_WORKING_DAYS:
+        raise ValueError(
+            f"Uzatma süresi {EXTENSION_SANITY_MAX_WORKING_DAYS} iş gününden uzun girilemez "
+            f"(girilen: {requested_days}); gün sayısını kontrol edin."
+        )
     assert_not_future(decided_on, "Ara karar tarihi")
     if not (reason or "").strip():
         raise ValueError("Uzatma gerekçesi (reason) zorunludur (md. 192/3 ara karar).")
@@ -67,6 +77,13 @@ def create_extension(
         raise ValueError(
             "Dosya kurula sevk edilmemiş; uzatılacak kurul karar süresi yok (md. 192/3)."
         )
+    referred = selectors.committee_referred_on(case)
+    if referred is not None and decided_on < referred:
+        raise ValueError(
+            f"Ara karar tarihi dosyanın kurula sevk tarihinden ({referred:%d.%m.%Y}) önce olamaz."
+        )
+    if approved_by_principal and approved_on is not None:
+        _assert_extension_approval_date(approved_on, decided_on)
     if case.deadline_extensions.exists():
         raise ValueError("Kurul karar süresi yalnızca bir kez uzatılabilir (md. 192/3).")
 
@@ -89,6 +106,15 @@ def create_extension(
     return extension
 
 
+def _assert_extension_approval_date(approved_on: date, decided_on: date) -> None:
+    """Müdür onayı ileri tarihli ya da ara karardan önce olamaz (md. 192/3)."""
+    assert_not_future(approved_on, "Onay tarihi")
+    if approved_on < decided_on:
+        raise ValueError(
+            f"Müdür onayı ara karar tarihinden önce olamaz (ara karar {decided_on:%d.%m.%Y})."
+        )
+
+
 @transaction.atomic
 def approve_extension(
     extension: DisciplineDeadlineExtension, *, approved_on: date
@@ -102,12 +128,7 @@ def approve_extension(
     _assert_case_open(extension.case, "süre uzatması onaylanamaz")
     if extension.approved_by_principal:
         raise ValueError("Bu süre uzatması zaten onaylanmış; onay tarihi değiştirilemez.")
-    assert_not_future(approved_on, "Onay tarihi")
-    if approved_on < extension.decided_on:
-        raise ValueError(
-            "Müdür onayı ara karar tarihinden önce olamaz "
-            f"(ara karar {extension.decided_on:%d.%m.%Y})."
-        )
+    _assert_extension_approval_date(approved_on, extension.decided_on)
     extension.approved_by_principal = True
     extension.approved_on = approved_on
     extension.save(update_fields=["approved_by_principal", "approved_on", "updated_at"])
@@ -160,6 +181,21 @@ def create_precaution(
     # geç hesaplatırdı. Kullanıcı kararı, 14.11.2026 — S4: tatil günü başlangıcında
     # tedbirin iş günleri (md. 175/1) izleyen İLK İŞ GÜNÜNDEN sayılır
     # (`discipline_periods.precaution_end_date`); `start_date` karar günü olarak kalır.
+    # Aynı nedenle ileri tarih de dilekçeden önceki tarih de girilemez (denetim 22.12.2026).
+    assert_not_future(
+        start_date,
+        "Tedbir başlangıcı",
+        message=(
+            f"Tedbir başlangıcı bugünden ileri olamaz ({start_date:%d.%m.%Y}): başlangıç, "
+            "tedbir kararının alındığı gündür (md. 175/2). Karar günü okul tatilse tedbir "
+            "günleri izleyen ilk iş gününden sayılır."
+        ),
+    )
+    if start_date < case.petition_date:
+        raise ValueError(
+            f"Tedbir başlangıcı dilekçe tarihinden ({case.petition_date:%d.%m.%Y}) önce "
+            "olamaz; dilekçe tarihi yanlışsa önce dosya künyesini düzeltin."
+        )
     if _active_precaution_exists(case, student_id):
         raise ValueError("Bu öğrenci için dosyada zaten yürürlükte bir tedbir var (md. 175).")
 
@@ -203,6 +239,7 @@ def lift_precaution(
     """
     if precaution.status != PrecautionStatus.ACTIVE:
         raise ValueError("Yalnızca yürürlükteki bir tedbir sonlandırılabilir.")
+    assert_not_future(lifted_on, "Sonlanma tarihi")
     if lifted_on < precaution.start_date:
         raise ValueError(
             "Sonlanma tarihi tedbirin başlangıcından önce olamaz "

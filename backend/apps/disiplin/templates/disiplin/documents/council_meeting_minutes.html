@@ -23,7 +23,28 @@ BİLİNÇLİ İSTİSNA (kullanıcı kararı, 14.11.2026 — S7): başkanın kat�
 Kurulu toplantısında (`acting_chair` bağlamı) katılanlar tablosunda "(Başkan)" işareti
 basılmaz — başkan işaretli satır kurula başkanlık eden öğretmen üyedir, görevi md. 188
 ifadesiyle bağlamdan gelir — ve tablonun altına `chair_absence_note` cümlesi eklenir.
-İkisi de verilmezse (vekâletsiz toplantı, Onur Kurulu) çıktı bayt bayt aynıdır.{% endcomment %}
+İkisi de verilmezse (vekâletsiz toplantı, Onur Kurulu) çıktı bayt bayt aynıdır.
+Sığdırma (denetim 22.12.2026): `compact` / `keep_signatures` yalnız belge bir sayfaya sığmadığında
+verilir (`documents.render_signed_paged`); sığan belgede çıktı bayt bayt aynıdır.{% endcomment %}
+{% block extra_style %}{% if compact %}<style>
+  @page { margin: 1.0cm 1.6cm 1.1cm 1.6cm; }
+  body { line-height: 1.25; }
+  .rule { margin: 4pt 0 2pt; }
+  .doc-title { margin: 6pt 0 1pt; }
+  .doc-subtitle { margin-bottom: 4pt; }
+  .info { margin: 4pt 0 0; }
+  .info td { padding: 3pt 8pt; }
+  .para { margin: 5pt 0; line-height: 1.32; }
+  .section { margin-top: 6pt; }
+  .field-box { padding: 4pt 8pt; }
+  .doc-table { margin: 4pt 0; }
+  .doc-table td, .doc-table th { padding: 3pt 7pt; }
+  .signature { margin-top: 10pt; }
+  .sig-grid { margin-top: 12pt; }
+  .sig-grid .space { height: 24pt; }
+</style>{% elif keep_signatures %}<style>
+  .sig-grid { break-before: avoid; page-break-before: avoid; }
+</style>{% endif %}{% endblock %}
 {% block content %}
 <div class="doc-title">{{ title }}</div>
 <div class="doc-subtitle">{{ articles.subtitle }}</div>

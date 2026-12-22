@@ -633,6 +633,15 @@ function DecisionCard({
             {d.enforcement_start_date && ` · uygulama: ${formatDate(d.enforcement_start_date)}`}
             {d.statute_ref && ` · ${d.statute_ref}`}
           </p>
+          {(d.same_number_warnings?.length ?? 0) > 0 && (
+            <p className="mt-1 flex items-start gap-1 text-label-medium text-error">
+              <Icon name="warning" size="sm" />
+              <span>
+                Bu karar numarası aynı ders yılında başka dosyada da kullanılmış:{" "}
+                {d.same_number_warnings?.join("; ")}. Karar defterinden kontrol edin.
+              </span>
+            </p>
+          )}
         </div>
         <span
           className={`inline-flex items-center rounded-shape-xl px-2.5 py-0.5 text-label-small ${APPROVAL_STATUS_CHIP[d.approval_status]}`}
@@ -1727,6 +1736,7 @@ function ApprovalForm({
         <TextField
           label="Onay tarihi"
           type="date"
+          max={todayIso()}
           value={approvedOn}
           onChange={(e) => setApprovedOn(e.target.value)}
         />
@@ -1835,6 +1845,7 @@ function ReviewForm({
         label={isRefer ? "Gönderme tarihi" : "İade tarihi"}
         type="date"
         required
+        max={todayIso()}
         value={decidedOn}
         onChange={(e) => setDecidedOn(e.target.value)}
       />
@@ -1895,6 +1906,7 @@ function NotifyForm({
         label="Tebliğ tarihi"
         type="date"
         required
+        max={todayIso()}
         value={notifiedOn}
         onChange={(e) => setNotifiedOn(e.target.value)}
       />
@@ -1946,13 +1958,14 @@ function PenaltyRemovalForm({
       <p className="text-body-small text-on-surface-variant">
         Davranışları olumlu yönde değişen öğrencinin cezası okul öğrenci ödül ve disiplin kurulunun
         değerlendirmesi üzerine öğretmenler kurulunca kaldırılır. Kaldırılan ceza davranış
-        puanından, triajdan ve EK-1 önceki cezalarından düşer; e-Okul&apos;dan 5 iş günü içinde
-        çıkarılmalıdır (md. 171/2-3).
+        puanından, yönlendirme önerisinden ve EK-1 önceki cezalarından düşer; e-Okul&apos;dan 5 iş
+        günü içinde çıkarılmalıdır (md. 171/2-3).
       </p>
       <TextField
         label="Öğretmenler kurulu karar tarihi"
         type="date"
         required
+        max={todayIso()}
         value={removedOn}
         onChange={(e) => setRemovedOn(e.target.value)}
       />
@@ -2007,6 +2020,7 @@ function ESchoolForm({
         label="e-Okul'a işlenme tarihi"
         type="date"
         required
+        max={todayIso()}
         value={processedOn}
         onChange={(e) => setProcessedOn(e.target.value)}
       />
@@ -2591,6 +2605,7 @@ function AddAppealForm({
           label="Başvuru tarihi"
           type="date"
           required
+          max={todayIso()}
           value={filedOn}
           onChange={(e) => setFiledOn(e.target.value)}
         />
@@ -2658,6 +2673,7 @@ function ForwardAppealForm({
         label="Sevk tarihi"
         type="date"
         required
+        max={todayIso()}
         value={forwardedOn}
         onChange={(e) => setForwardedOn(e.target.value)}
       />
@@ -2752,6 +2768,7 @@ function ResolveAppealForm({
           label="Sonuç tarihi"
           type="date"
           required
+          max={todayIso()}
           value={resultedOn}
           onChange={(e) => setResultedOn(e.target.value)}
         />

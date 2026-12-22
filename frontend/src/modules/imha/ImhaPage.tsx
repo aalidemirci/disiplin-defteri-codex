@@ -4,7 +4,7 @@
 // girilmez (md. 157/7-ç); md. 157/7-d uyarınca uyarı belgeleri DERS YILI SONUNDA
 // ya da öğrencinin NAKİL OLDUĞU TARİHTEN İTİBAREN 5 İŞ GÜNÜ içinde imha edilir.
 //
-// KIRMIZI ÇİZGİ: kurul kararlı (Dal B) dosyalar bu ekranda HİÇ GÖRÜNMEZ — kapsam
+// KIRMIZI ÇİZGİ: kurul kararlı dosyalar bu ekranda HİÇ GÖRÜNMEZ — kapsam
 // yüklemi backend'dedir (selectors/purge.py), UI yalnız sonucu gösterir.
 //
 // Akış üç adımlıdır ve kısayolu yoktur:
@@ -219,8 +219,8 @@ function YilSonuPanel({
       <InfoNote>
         md. 157/7-d: yazılı uyarı ve veli görüşmesine ilişkin belgeler{" "}
         <strong>ders yılı sonunda</strong> imha edilir. Aşağıda yalnızca{" "}
-        <strong>yazılı uyarıyla kapanmış (Dal A)</strong> dosyalar listelenir; kurul kararlı (Dal B)
-        dosyalar bu aracın kapsamı dışındadır ve listede yer almaz.
+        <strong>yazılı uyarıyla kapanmış</strong> dosyalar listelenir; kurul kararlı dosyalar bu
+        aracın kapsamı dışındadır ve listede yer almaz.
         {preview?.active_school_year_name && (
           <>
             {" "}
@@ -238,7 +238,7 @@ function YilSonuPanel({
         <EmptyState
           icon="delete_sweep"
           title="İmha edilecek uyarı dosyası yok"
-          description="Yazılı uyarıyla kapanmış (Dal A) bir dosya bulunmuyor."
+          description="Yazılı uyarıyla kapanmış bir dosya bulunmuyor."
         />
       ) : (
         <>
@@ -457,7 +457,7 @@ function NakilPanel({
         <EmptyState
           icon="move_down"
           title="İmha edilecek uyarı izi olan öğrenci yok"
-          description="Yazılı uyarıyla kapanmış (Dal A) bir dosyada uyarı kaydı bulunmuyor."
+          description="Yazılı uyarıyla kapanmış bir dosyada uyarı kaydı bulunmuyor."
         />
       ) : (
         <>

@@ -355,6 +355,7 @@ function AddExtensionForm({
           label="Ara karar tarihi"
           type="date"
           required
+          max={todayIso()}
           value={decidedOn}
           onChange={(e) => setDecidedOn(e.target.value)}
         />
@@ -438,6 +439,7 @@ function ApproveExtensionForm({
         label="Onay tarihi"
         type="date"
         required
+        max={todayIso()}
         value={approvedOn}
         onChange={(e) => setApprovedOn(e.target.value)}
       />
@@ -723,6 +725,7 @@ function AddPrecautionForm({
         label="Tedbir kararı / başlangıç tarihi"
         type="date"
         required
+        max={todayIso()}
         value={startDate}
         onChange={(e) => setStartDate(e.target.value)}
         // Kullanıcı kararı, 14.11.2026 — S4: tatil günü başlangıç reddedilmez; iş günleri
@@ -816,6 +819,7 @@ function LiftPrecautionForm({
         label="Sonlanma tarihi"
         type="date"
         required
+        max={todayIso()}
         value={liftedOn}
         onChange={(e) => setLiftedOn(e.target.value)}
       />

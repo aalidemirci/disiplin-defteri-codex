@@ -511,23 +511,46 @@ def render_ek1_paged(template_name: str, context: dict[str, Any]) -> tuple[bytes
     return compact if compact[1] < wide[1] else wide
 
 
+def render_signed_paged(template_name: str, context: dict[str, Any]) -> tuple[bytes, int]:
+    """Form-15 ve kurul tutanağı: taşan birkaç satır için ikinci yaprak harcanmaz.
+
+    Denetim 22.12.2026: olağan düzen tek sayfaya sığıyorsa AYNEN basılır (çıktı değişmez).
+    Sığmıyorsa sıkı düzen (`compact`) denenir ve sayfa kazandırıyorsa basılır. İki düzen de
+    aynı sayfa sayısındaysa olağan düzen, imzaları metinden koparmadan (`keep_signatures`)
+    basılır — imza ızgarası tek başına yeni sayfaya düşmez.
+    """
+    normal = render_pdf_paged(template_name, context)
+    if normal[1] <= 1:
+        return normal
+    compact = render_pdf_paged(template_name, {**context, "compact": True})
+    if compact[1] < normal[1]:
+        return compact
+    return render_pdf_paged(template_name, {**context, "keep_signatures": True})
+
+
 def render_pdf(template_name: str, context: dict[str, Any]) -> bytes:
     """Bir HTML şablonunu WeasyPrint ile PDF bayt dizisine dönüştürür (sayfa sayısı atılır)."""
     pdf_bytes, _ = render_pdf_paged(template_name, context)
     return pdf_bytes
 
 
-def _student_context(student: Any) -> dict[str, Any]:
+def _student_context(student: Any, case: DisciplineCase) -> dict[str, Any]:
     """EK-1/tebliğ için öğrenci bağlamı (düz modelden). TCKN hassastır.
 
     Anahtarlar OYS ile BİREBİR (şablon sadakati kritiği — tasarım §4.2):
-    düzleştirilmiş `Student` sınıf/no bilgisini satırda taşır.
+    düzleştirilmiş `Student` sınıf/no bilgisini satırda taşır. Sınıf DOSYANIN ders yılındaki
+    sınıftır: geçmiş yılın kararı yeniden basılınca bugünkü sınıf yazılmaz (22.12.2026).
     """
+    from apps.disiplin import selectors
+    from apps.okul import selectors as okul_selectors
+
     return {
         "full_name": student.full_name or "",
         "tckn": student.tckn or "",  # EK-1 resmî zorunluluğu (hassas okuma)
         "birth_date": student.birth_date,
-        "class_label": student.class_label,
+        "class_label": okul_selectors.class_label_in_year(
+            student, selectors.case_school_year(case)
+        ),
         "student_number": student.student_number or "",
     }
 
@@ -1023,7 +1046,7 @@ def _ek1_context(case: DisciplineCase, student: Any) -> dict[str, Any]:
             meeting = bound
     return {
         **_common_context(case),
-        "student": _student_context(student),
+        "student": _student_context(student, case),
         **_board_decision_context(decision),
         **_signing_panel(case, meeting),
     }
@@ -1152,7 +1175,7 @@ def _penalty_notice_context(case: DisciplineCase, student: Any) -> dict[str, Any
     return {
         **_common_context(case),
         **_committee_context(case),
-        "student": _student_context(student),
+        "student": _student_context(student, case),
         "parent": _parent_context(student),
         **shown,
         "decision": decision,
@@ -1209,7 +1232,7 @@ def _penalty_days_notice_context(case: DisciplineCase, student: Any) -> dict[str
     return {
         **_common_context(case),
         **_committee_context(case),
-        "student": _student_context(student),
+        "student": _student_context(student, case),
         "parent": _parent_context(student),
         "decision": decision,
         "statute_label": statute_label(decision),
@@ -1287,7 +1310,7 @@ def _appeal_letter_context(case: DisciplineCase, student: Any) -> dict[str, Any]
         board_text = _APPEAL_BOARD_TEXT[ApprovalAuthority.DISTRICT_BOARD]
     return {
         **_common_context(case),
-        "student": _student_context(student),
+        "student": _student_context(student, case),
         # "İlgi (a) karar ile … cezası verilmiş": okul kurulunun VERDİĞİ ceza.
         **_board_decision_context(decision),
         "appeal": appeal,
@@ -1321,7 +1344,7 @@ def _warning_letter_context(
         )
     return {
         **_common_context(case, unit=""),  # müdür işlemi — kurul belgesi değil
-        "student": _student_context(student),
+        "student": _student_context(student, case),
         "warning": warning,
         "behavior_summary": summary,
         "parent": _parent_context(student),
@@ -1459,7 +1482,7 @@ def _board_decision_notice_context(
     return {
         **_common_context(case),
         **_committee_context(case),
-        "student": _student_context(student),
+        "student": _student_context(student, case),
         "parent": _parent_context(student),
         **decision_ctx,
         "appealed_penalty_display": appealed_text,
@@ -1482,7 +1505,7 @@ def _precaution_notice_context(case: DisciplineCase, student: Any) -> dict[str, 
     )
     return {
         **_common_context(case, unit=""),  # müdür tedbiri — kurul belgesi değil
-        "student": _student_context(student),
+        "student": _student_context(student, case),
         "precaution": precaution,
     }
 
@@ -1519,7 +1542,7 @@ def _md197_letter_context(case: DisciplineCase, student: Any) -> dict[str, Any]:
     return {
         **_common_context(case, unit=""),  # müdür yazısı — kurul belgesi değil
         **_committee_context(case),
-        "student": _student_context(student),
+        "student": _student_context(student, case),
         **_board_decision_context(decision),
         "return_reason_text": return_part,
         "refer_reason_text": refer_part,
@@ -1531,7 +1554,7 @@ def _approval_request_context(case: DisciplineCase, student: Any) -> dict[str, A
     decision = _decision_for_letter(case, student)
     return {
         **_common_context(case, unit=""),
-        "student": _student_context(student),
+        "student": _student_context(student, case),
         # Onaya SUNULAN ceza kurulun verdiğidir (onayda değişmiş olsa bile).
         **_board_decision_context(decision),
         "to_provincial": decision.approval_authority == ApprovalAuthority.PROVINCIAL_BOARD,
@@ -1547,7 +1570,7 @@ def _precaution_mem_context(case: DisciplineCase, student: Any) -> dict[str, Any
         raise ValueError("Bu öğrenci için dosyada tedbir (md. 175) kaydı yok.")
     return {
         **_common_context(case, unit=""),
-        "student": _student_context(student),
+        "student": _student_context(student, case),
         "precaution": precaution,
         "next_extension_no": precaution.extension_count + 1,
     }
@@ -1588,7 +1611,7 @@ def _parent_meeting_context(
     warning = case.warnings.filter(student_id=student.pk).order_by("-warning_date", "-pk").first()
     return {
         **_common_context(case, unit=""),  # müdür işlemi (Dal A)
-        "student": _student_context(student),
+        "student": _student_context(student, case),
         "parent": _parent_context(student),
         "warning": warning,
         **_class_staff_context(student),
@@ -1611,7 +1634,7 @@ def _guidance_assessment_context(case: DisciplineCase, student: Any) -> dict[str
     )
     return {
         **_common_context(case, unit=""),
-        "student": _student_context(student),
+        "student": _student_context(student, case),
         "warning": warning,
         "prior_penalties": prior,
         **_class_staff_context(student),
@@ -1712,9 +1735,10 @@ def _committee_signers_context(case: DisciplineCase) -> dict[str, Any]:
 def _participant_context(participant: Any) -> dict[str, Any]:
     """Katılımcı bağlamı — ad + rol + (öğrenciyse) sınıf/no. Snapshot adı önceliklidir.
 
-    Ad-snapshot ekleme anındadır (tutanak bütünlüğü). Öğrenci katılımcıda güncel
-    kayıttan sınıf/numara türetilir; personel/dış kişide snapshot/dış ad kullanılır.
+    Ad-snapshot ekleme anındadır (tutanak bütünlüğü). Öğrenci katılımcıda sınıf
+    (dosyanın ders yılındaki) ve numara sicilden türetilir; personel/dış kişide snapshot/dış ad kullanılır.
     """
+    from apps.disiplin import selectors
     from apps.okul import selectors as okul_selectors
 
     name = (participant.name_snapshot or "").strip()
@@ -1734,7 +1758,9 @@ def _participant_context(participant: Any) -> dict[str, Any]:
         if student is not None:
             if not name:
                 ctx["name"] = student.full_name or ""
-            ctx["class_label"] = student.class_label
+            ctx["class_label"] = okul_selectors.class_label_in_year(
+                student, selectors.case_school_year(participant.case)
+            )
             ctx["student_number"] = student.student_number or ""
     elif not name:
         ctx["name"] = participant.external_name or ""
@@ -1961,7 +1987,7 @@ def _deadline_extension_context(case: DisciplineCase, extra: dict[str, Any]) -> 
     extension = case.deadline_extensions.first()
     panel = _extension_grid(case, extension, _extension_panel(case, extension))
     students = [
-        _student_context(link.student)
+        _student_context(link.student, case)
         for link in case.case_students.select_related("student").order_by("pk")
     ]
     student: dict[str, Any] | None = students[0] if students else None
@@ -2170,6 +2196,8 @@ def generate_document(
     # (services.notify_decision); PDF bağlamına ayrıca işlenmez.
     if document_type == DocumentType.COMMITTEE_DECISION:
         pdf_bytes, page_count = render_ek1_paged(template, context)
+    elif document_type == DocumentType.PENALTY_NOTICE and recipient == RECIPIENT_PARENT:
+        pdf_bytes, page_count = render_signed_paged(template, context)
     else:
         pdf_bytes, page_count = render_pdf_paged(template, context)
 
@@ -2459,6 +2487,7 @@ def _decision_no_sort_key(decision_no: str) -> tuple[int, list[tuple[int, int, s
 
 def _council_minutes_context(meeting: Any) -> dict[str, Any]:
     """Kurul toplantı tutanağı şablon bağlamı (render'dan ayrı — HTML testi için)."""
+    from apps.okul import selectors as okul_selectors
     from apps.okul.services import setup as okul_setup
 
     title, unit = _COUNCIL_TITLES.get(meeting.council_type, ("KURUL TOPLANTI TUTANAĞI", "Kurul"))
@@ -2508,6 +2537,7 @@ def _council_minutes_context(meeting: Any) -> dict[str, Any]:
             selectors.decisions_for_case(case).select_related("student"),
             key=lambda d: _decision_no_sort_key(d.decision_no),
         )
+        case_year = selectors.case_school_year(case)
         for decision in decisions:
             student = decision.student
             # Karar defteri okul kurulunun kararını kaydeder (md. 196/1): ceza sonradan üst
@@ -2516,7 +2546,7 @@ def _council_minutes_context(meeting: Any) -> dict[str, Any]:
             case_decisions.append(
                 {
                     "full_name": student.full_name or "",
-                    "class_label": student.class_label,
+                    "class_label": okul_selectors.class_label_in_year(student, case_year),
                     "student_number": student.student_number or "",
                     "penalty_display": shown["board_penalty_display"],
                     "penalty_detail": decision.penalty_detail,
@@ -2626,6 +2656,7 @@ def _council_agenda_rows(meeting: Any) -> list[dict[str, Any]]:
     """
     from apps.disiplin.honor_documents import _regulation_articles
     from apps.disiplin.models import AGENDA_OUTCOME_LABELS, AgendaItemOutcome
+    from apps.okul import selectors as okul_selectors
 
     labels = AGENDA_OUTCOME_LABELS.get(meeting.council_type, {})
     rows: list[dict[str, Any]] = []
@@ -2635,7 +2666,9 @@ def _council_agenda_rows(meeting: Any) -> list[dict[str, Any]]:
         if certificate is not None:
             student = certificate.student
             subject = (
-                f"{student.full_name} ({student.class_label}) — onur belgesi teklifi "
+                f"{student.full_name} "
+                f"({okul_selectors.class_label_in_year(student, certificate.school_year)}) "
+                "— onur belgesi teklifi "
                 f"({_regulation_articles(certificate)})"
             )
         decided = item.outcome != AgendaItemOutcome.PENDING
@@ -2661,4 +2694,7 @@ def render_council_meeting_minutes(meeting: Any) -> bytes:
     Dosya görüşme tutanağında (CASE_REVIEW, Tur 212) öğrenci-bazlı resmî kararlar
     (DisciplineDecision) render anında dosyadan derlenir — TCKN tutanağa yazılmaz.
     """
-    return render_pdf(COUNCIL_MEETING_MINUTES_TEMPLATE, _council_minutes_context(meeting))
+    pdf_bytes, _ = render_signed_paged(
+        COUNCIL_MEETING_MINUTES_TEMPLATE, _council_minutes_context(meeting)
+    )
+    return pdf_bytes

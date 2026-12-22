@@ -22,6 +22,7 @@ from apps.disiplin.models import (
     PrincipalDecision,
 )
 from apps.disiplin.selectors.cases import latest_principal_decision_event
+from apps.okul.models import SchoolYear
 from apps.okul.services.calendar import is_working_day
 
 #: Müdür kararından (DECIDED) ÖNCEKİ aşamalar — bu aşamadaki dosya kurula sevkli değildir.
@@ -101,22 +102,56 @@ def active_precaution(case: DisciplineCase, student_id: int) -> DisciplinePrecau
     return case.precautions.filter(student_id=student_id, status=PrecautionStatus.ACTIVE).first()
 
 
+def case_school_year(case: DisciplineCase) -> SchoolYear | None:
+    """Dosyanın ders yılı: dosya no öneki (`{ders yılı adı}-NNNN`); ad sonradan değiştiyse
+    dilekçe tarihini kapsayan yıl."""
+    name = case.case_no.rpartition("-")[0]
+    return (
+        SchoolYear.objects.filter(name=name).first()
+        or SchoolYear.objects.filter(
+            start_date__lte=case.petition_date, end_date__gte=case.petition_date
+        ).first()
+    )
+
+
+def cases_awaiting_first_step(waiting_since: date) -> list[tuple[DisciplineCase, date]]:
+    """Kurula sevkten ÖNCEKİ aşamada, son işlemi `waiting_since` ya da daha eski dosyalar.
+
+    (dosya, son işlem tarihi) döner. Bu aşamalar için yönetmelikte süre yoktur; panel
+    yalnız unutulan dosyayı hatırlatır (denetim 22.12.2026).
+    """
+    rows = DisciplineCase.objects.filter(
+        closed_at__isnull=True,
+        current_stage__in=[
+            CaseStage.PETITION,
+            CaseStage.GUIDANCE_REFERRED,
+            CaseStage.GUIDANCE_RETURNED,
+        ],
+    ).order_by("case_no")
+    result: list[tuple[DisciplineCase, date]] = []
+    for case in rows:
+        last = max([case.petition_date, *case.events.values_list("event_date", flat=True)])
+        if last <= waiting_since:
+            result.append((case, last))
+    return result
+
+
 def cases_awaiting_committee_decision(through_date: date) -> list[tuple[DisciplineCase, date]]:
     """Kurul karar süresi `through_date`'e kadar dolan/dolacak açık dosyalar + son günleri.
 
-    Kurula sevk edilmiş, henüz kurul kararı verilmemiş (COMMITTEE_DONE/CLOSED
-    değil) ve kapatılmamış dosyalar taranır; her biri için deadline hesaplanır
+    Kurula sevk edilmiş ve kapatılmamış dosyalar taranır; her biri için deadline hesaplanır
     (uzatma dahil). "Yaklaşan Süreler" paneli bunu okur. (case, deadline) döner.
 
     Bütün suçlananlar hakkında (canlı) karar girilmiş dosya da listelenmez: kurul
-    "karara bağlamıştır" (md. 192/3); COMMITTEE_DONE olayı henüz eklenmemiş diye
-    süresinde verilmiş karar için GEÇTİ alarmı yanıltıcıdır.
+    "karara bağlamıştır" (md. 192/3). Ölçüt AŞAMA DEĞİL, kararların kendisidir (denetim
+    22.12.2026): karar silinince ya da karardan sonra dosyaya öğrenci eklenince aşama
+    COMMITTEE_DONE'da kalır; aşamaya bakılırsa kararı eksik dosya panelden düşerdi.
     """
     from apps.disiplin.models import DisciplineDecision
 
     open_cases = (
         DisciplineCase.objects.filter(closed_at__isnull=True, events__stage=CaseStage.DECIDED)
-        .exclude(current_stage__in=[CaseStage.COMMITTEE_DONE, CaseStage.CLOSED])
+        .exclude(current_stage=CaseStage.CLOSED)
         .distinct()
     )
     result: list[tuple[DisciplineCase, date]] = []

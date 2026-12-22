@@ -33,7 +33,7 @@ const SEVERITY_STYLE: Record<
     row: "border-outline-variant bg-surface-container-lowest text-on-surface",
     badge: "bg-secondary-container text-on-secondary-container",
     icon: "info",
-    heading: "Bilgi",
+    heading: "Tarihsiz bekleyenler",
   },
 };
 
@@ -102,6 +102,7 @@ export default function PanelPage() {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [caseError, setCaseError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [honorPending, setHonorPending] = useState(0);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -151,6 +152,9 @@ export default function PanelPage() {
   const upcomingCount = items.filter((item) => item.severity === "YAKLAŞIYOR").length;
   const todayCount = items.filter((item) => item.due_date === todayIso()).length;
   const priorityCount = overdueCount + upcomingCount;
+  // Başlık bekleyen HER işi sayar: onay / tebliğ gibi tarihsiz işler dışarıda kalınca "0 işlem
+  // bekliyor" deniyordu (denetim 22.12.2026).
+  const waitingCount = items.length + honorPending;
   const openCases = cases.filter((item) => !item.closed_at);
   const closedCases = cases.filter((item) => item.closed_at);
 
@@ -173,7 +177,7 @@ export default function PanelPage() {
           <h1 className="sr-only">Panel</h1>
           <h2 className="mt-1 text-headline-medium font-semibold tracking-tight text-on-surface">
             {greeting()}, bugün{" "}
-            {loading ? "işlemleriniz yükleniyor" : `${formatNumber(priorityCount)} işlem bekliyor`}.
+            {loading ? "işlemleriniz yükleniyor" : `${formatNumber(waitingCount)} işlem bekliyor`}.
           </h2>
           <p className="mt-1 text-body-medium text-on-surface-variant">
             {status?.school_name
@@ -404,7 +408,7 @@ export default function PanelPage() {
         </section>
       </div>
 
-      <MudurOnayiKarti reloadKey={reloadKey} />
+      <MudurOnayiKarti reloadKey={reloadKey} onHonorCount={setHonorPending} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(22rem,0.7fr)]">
         <section className="dd-panel p-5">

@@ -22,6 +22,7 @@ from apps.disiplin.models import (
     DisciplineDecision,
     PenaltyType,
 )
+from apps.disiplin.selectors.precautions import committee_referred_on
 from apps.okul import selectors as okul_selectors
 from apps.okul.models import SchoolYear
 from apps.okul.services.calendar import is_working_day
@@ -200,6 +201,26 @@ def decisions_for_case(case: DisciplineCase) -> QuerySet[DisciplineDecision]:
     return case.decisions.select_related("student").prefetch_related("appeals")
 
 
+def same_numbered_decisions(decision: DisciplineDecision) -> list[DisciplineDecision]:
+    """Aynı ders yılında, BAŞKA dosyada aynı karar numarasını taşıyan canlı kararlar.
+
+    Karar defterindeki sıra her ders yılı yeniden başlayabilir; önceki yılın aynı numarası
+    çakışma değildir. Aynı dosyanın öğrencileri tek kararla (tek numarayla) görüşülmüş
+    olabileceğinden aynı dosya sayılmaz. Yalnız UYARI içindir (denetim 22.12.2026).
+    """
+    number = (decision.decision_no or "").strip()
+    if not number or decision.decision_date is None:
+        return []
+    rows = DisciplineDecision.objects.filter(decision_no=number).exclude(case_id=decision.case_id)
+    on = decision.decision_date
+    year = SchoolYear.objects.filter(start_date__lte=on, end_date__gte=on).first()
+    if year is not None:
+        rows = rows.filter(decision_date__range=(year.start_date, year.end_date))
+    else:
+        rows = rows.filter(decision_date__year=on.year)
+    return list(rows.select_related("case", "student").order_by("decision_date", "pk"))
+
+
 def close_eligibility_details(
     case: DisciplineCase, *, today: date | None = None
 ) -> tuple[bool, date | None, str]:
@@ -209,8 +230,13 @@ def close_eligibility_details(
     kararı için: md. 197 askısı → uygun değil; itirazı İNCELENİYOR → uygun değil;
     itiraz sonuçlanmış → kesin; tebliğ edilmiş + itirazsız → itiraz son günü +
     tampon sonrası uygun; tebliğsiz (REJECTED değil) → uygun değil. Kesinleşen
-    uygulanabilir cezaların e-Okul'a işlendiği de onaylanmalıdır. Hiç karar yoksa
-    hemen uygun.
+    uygulanabilir cezaların e-Okul'a işlendiği de onaylanmalıdır.
+
+    KARARI EKSİK dosya uygun değildir (denetim 22.12.2026): kurul kendisine iletilen olayı
+    karara bağlamak zorundadır (md. 191/1). Kurula sevkli ya da kararı olan dosyada hakkında
+    işlem yapılan HER öğrencinin canlı kararı aranır — karar silinmiş ya da karardan sonra
+    dosyaya öğrenci eklenmiş olabilir; aşama ikisinde de geri alınmaz. Kurula sevksiz ve
+    kararsız dosya (yazılı uyarı, onur kuruluna sevk) hemen uygundur.
 
     Kullanıcı kararı, 14.11.2026 — S9: "ceza verilmesine yer olmadığı" kararı TEBLİĞ
     edildikten sonra itiraz süresi ve kapanış tamponu BEKLENMEZ — itiraz "cezalara
@@ -222,11 +248,25 @@ def close_eligibility_details(
     if today is None:
         today = timezone.localdate()
     decisions = list(case.decisions.prefetch_related("appeals"))
+    if decisions or committee_referred_on(case) is not None:
+        decided = {d.student_id for d in decisions}
+        undecided = [
+            link.student.full_name or f"#{link.student_id}"
+            for link in case.case_students.select_related("student")
+            if link.student_id not in decided
+        ]
+        if undecided or not decisions:
+            missing = f" Kararı eksik: {', '.join(undecided)}." if undecided else ""
+            return (
+                False,
+                None,
+                "Hakkında işlem yapılan her öğrenci için karar girilmeden dosya "
+                f"kapatılamaz (md. 191/1).{missing}",
+            )
     if not decisions:
         return (True, None, "")
 
     eligible_dates: list[date] = []
-    shortcut_used = False
     for d in decisions:
         if d.approval_status in (
             DecisionApprovalStatus.RETURNED_TO_COMMITTEE,
@@ -245,26 +285,12 @@ def close_eligibility_details(
         if d.notified_at is None or d.appeal_deadline is None:
             return (False, None, "Karar önce öğrenciye/veliye tebliğ edilmelidir.")
         if d.penalty_type == PenaltyType.NO_PENALTY:
-            shortcut_used = True
             continue  # S9 (14.11.2026): tebliğ edilmiş cezasız karar süre beklemez
         eligible_dates.append(
             discipline_periods.close_eligible_deadline(
                 d.appeal_deadline, is_working_day=is_working_day
             )
         )
-
-    if shortcut_used:
-        # S9 kısayolu dosyayı ANINDA kapatılabilir kıldığı için, hakkında işlem yapılan
-        # her öğrencinin kararı girilmiş olmalıdır: çok öğrencili dosyada biri cezasız
-        # karar alıp tebliğ edilmişken ötekinin kararı henüz girilmemişse dosya kapanmaz.
-        decided = {d.student_id for d in decisions}
-        undecided = set(case.case_students.values_list("student_id", flat=True)) - decided
-        if undecided:
-            return (
-                False,
-                None,
-                "Hakkında işlem yapılan her öğrenci için karar girilmeden dosya kapatılamaz.",
-            )
 
     latest = max(eligible_dates) if eligible_dates else None
     if latest is not None and today < latest:

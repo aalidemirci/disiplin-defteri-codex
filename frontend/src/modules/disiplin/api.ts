@@ -519,6 +519,8 @@ export interface DisciplineDecision extends DecisionNarrative {
   // 16.11.2026 — salt okur. Aynı anda yazılan ilk kararın sayısı ve cezası (kurula iade
   // yazısı bunları basar). `first_penalty_type` "" = iz yok (0019 göçünden önce taşındı).
   first_decision_no?: string;
+  /** Aynı ders yılında başka dosyada aynı karar numarası ("dosya no — öğrenci"); boş = yok. */
+  same_number_warnings?: string[];
   first_penalty_type?: PenaltyType | "";
   first_penalty_type_display?: string;
   first_suspension_days?: number | null;

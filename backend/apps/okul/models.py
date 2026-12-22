@@ -81,6 +81,11 @@ class SchoolYear(BaseModel):
     start_date = models.DateField("başlangıç")
     end_date = models.DateField("bitiş")
     is_active = models.BooleanField("aktif", default=False)
+    # Toplu sınıf yükseltme bu yıl için uygulandı mı (yıl devri; denetim 22.12.2026):
+    # yükseltme geri alınamaz, ikinci kez uygulanırsa herkes bir sınıf daha atlardı.
+    students_promoted_on = models.DateField(
+        "toplu sınıf yükseltme tarihi", null=True, blank=True, editable=False
+    )
 
     class Meta:
         verbose_name = "ders yılı"
@@ -403,6 +408,44 @@ class Student(BaseModel):
         """'10/A' — evrak şablonlarının beklediği sınıf etiketi; sınıfsız → ''."""
         if self.class_level is None or not self.class_section:
             return ""
+        return f"{self.class_level}/{self.class_section}"
+
+
+class StudentClassRecord(BaseModel):
+    """Öğrencinin BİTEN ders yılındaki sınıfı (denetim 22.12.2026).
+
+    `Student` yalnız bugünkü sınıfı taşır; yeni ders yılına geçilince geçmiş yılın
+    dosyasından yeniden üretilen belge öğrenciyi yanlış sınıfta gösteriyordu. Kayıt ders yılı
+    kapanırken alınır (`services.school_year.activate_school_year`), okuyan tek yer
+    `selectors.class_label_in_year`.
+    """
+
+    student = models.ForeignKey(
+        Student, on_delete=models.CASCADE, related_name="class_records", verbose_name="öğrenci"
+    )
+    school_year = models.ForeignKey(
+        SchoolYear,
+        on_delete=models.CASCADE,
+        related_name="student_class_records",
+        verbose_name="ders yılı",
+    )
+    class_level = models.PositiveSmallIntegerField("sınıf")
+    class_section = models.CharField("şube", max_length=8)
+
+    class Meta:
+        verbose_name = "ders yılı sınıf kaydı"
+        verbose_name_plural = "ders yılı sınıf kayıtları"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["student", "school_year"], name="uq_student_class_record_year"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.school_year_id}: {self.class_label}"
+
+    @property
+    def class_label(self) -> str:
         return f"{self.class_level}/{self.class_section}"
 
 
