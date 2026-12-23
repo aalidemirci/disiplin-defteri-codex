@@ -12,7 +12,7 @@
 // `sistem/api` yerine buradaki `listSchoolYears`'tan (okul `/school-years/` ucu).
 
 import { api } from "../../lib/api";
-import { unwrap, type Paginated } from "../../lib/pagination";
+import { collectPages, unwrap, type Paginated } from "../../lib/pagination";
 import type { ActingChairOptions, DisciplineMeeting } from "../disiplin/api";
 import type { HonorCertificate } from "../odul/api";
 
@@ -317,10 +317,12 @@ export const kurulApi = {
   listMeetings: async (councilType?: CouncilType): Promise<CouncilMeeting[]> => {
     const qs = new URLSearchParams({ limit: "200" });
     if (councilType) qs.set("council_type", councilType);
-    const data = await api.get<Paginated<CouncilMeeting> | CouncilMeeting[]>(
-      `${BASE}/?${qs.toString()}`,
+    // Tüm sayfalar toplanır: tek sayfa 200. toplantıdan sonrasını sessizce kesiyordu.
+    return collectPages((offset) =>
+      api.get<Paginated<CouncilMeeting> | CouncilMeeting[]>(
+        `${BASE}/?${qs.toString()}&offset=${offset}`,
+      ),
     );
-    return unwrap(data);
   },
 
   getMeeting: (id: number) => api.get<CouncilMeeting>(`${BASE}/${id}/`),

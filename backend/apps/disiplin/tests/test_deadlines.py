@@ -158,3 +158,29 @@ def test_siralama_gecti_yaklasiyor_bilgi() -> None:
         severities, key=lambda s: {Severity.OVERDUE: 0, Severity.UPCOMING: 1, Severity.INFO: 2}[s]
     )
     assert severities[0] == Severity.OVERDUE
+
+
+def test_karar_isi_kurul_sekmesini_acar() -> None:
+    """Denetim 23.12.2026: panel bağlantısı dosyayı hep "Genel" sekmesinde açıyordu."""
+    case, _sid = _committee_case()
+    kurul = [i for i in collect_deadline_items(date(2026, 5, 28)) if i.statute_ref == "md. 192/3"]
+    assert kurul[0].link == f"/disiplin/{case.pk}?sekme=kurul"
+
+
+def test_onur_kuruluna_sevkli_dosya_sure_doldu_demez_ve_kapanir() -> None:
+    """Yalnız onur kuruluna sevkli dosyada karar/itiraz süresi yoktur (md. 183/a)."""
+    case, _sid = _committee_case()
+    event = case.events.get(stage=CaseStage.DECIDED)
+    event.principal_decisions = [PrincipalDecision.HONOR_COMMITTEE]
+    event.save(update_fields=["principal_decisions"])
+
+    items = collect_deadline_items(date(2026, 5, 20))
+    assert [(i.title, i.statute_ref, i.link) for i in items] == [
+        (
+            "Onur Kuruluna sevkli dosya — görüşme tamamlandıysa kapatın",
+            "md. 183",
+            f"/disiplin/{case.pk}",
+        )
+    ]
+    services.close_case(case)
+    assert case.current_stage == CaseStage.CLOSED

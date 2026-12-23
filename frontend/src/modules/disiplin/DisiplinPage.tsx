@@ -36,12 +36,16 @@ export default function DisiplinPage() {
   const [error, setError] = useState<string | null>(null);
   const [fStage, setFStage] = useState<CaseStage | "">("");
   const [query, setQuery] = useState(() => searchParams.get("ara") ?? "");
-  const [onlyOpen, setOnlyOpen] = useState(true);
+  const [onlyOpen, setOnlyOpen] = useState(() => !searchParams.get("ara"));
   const [creating, setCreating] = useState(() => searchParams.get("yeni") === "1");
 
   useEffect(() => {
     const incomingQuery = searchParams.get("ara");
-    if (incomingQuery !== null) setQuery(incomingQuery);
+    if (incomingQuery !== null) {
+      setQuery(incomingQuery);
+      // Üst aramadan gelen kullanıcı öğrencinin BÜTÜN dosyalarını arar; kapalılar gizlenmez.
+      if (incomingQuery) setOnlyOpen(false);
+    }
     if (searchParams.get("yeni") === "1") setCreating(true);
   }, [searchParams]);
 
@@ -58,7 +62,7 @@ export default function DisiplinPage() {
   };
   useEffect(load, []);
 
-  const filtered = useMemo(
+  const matching = useMemo(
     () =>
       items.filter((c) => {
         const normalizedQuery = query.trim().toLocaleLowerCase("tr-TR");
@@ -68,12 +72,13 @@ export default function DisiplinPage() {
           c.students.some((student) =>
             student.full_name.toLocaleLowerCase("tr-TR").includes(normalizedQuery),
           );
-        return (
-          matchesQuery && (!fStage || c.current_stage === fStage) && (!onlyOpen || !c.closed_at)
-        );
+        return matchesQuery && (!fStage || c.current_stage === fStage);
       }),
-    [items, fStage, onlyOpen, query],
+    [items, fStage, query],
   );
+  const filtered = onlyOpen ? matching.filter((c) => !c.closed_at) : matching;
+  // "Yalnızca açık dosyalar" süzgecinin gizlediği eşleşmeler — sessizce yok sayılmaz.
+  const hiddenClosed = matching.length - filtered.length;
 
   return (
     <div className="space-y-[var(--dd-page-gap)]">
@@ -157,14 +162,29 @@ export default function DisiplinPage() {
       ) : filtered.length === 0 ? (
         <Card elevation={1} className="p-6">
           <p className="text-body-medium text-on-surface-variant">
-            Gösterilecek dosya yok.{items.length > 0 && " Filtreleri değiştirin."}
+            {hiddenClosed > 0
+              ? `Açık dosya yok; ${hiddenClosed} kapalı dosya eşleşiyor.`
+              : query.trim()
+                ? `“${query.trim()}” ile eşleşen disiplin dosyası yok. Dosyası olmayan öğrenciler Kişiler sayfasında aranır.`
+                : `Gösterilecek dosya yok.${items.length > 0 ? " Filtreleri değiştirin." : ""}`}
           </p>
+          {hiddenClosed > 0 && (
+            <Button
+              variant="tonal"
+              icon="folder_open"
+              className="mt-3"
+              onClick={() => setOnlyOpen(false)}
+            >
+              Kapalı dosyaları da göster
+            </Button>
+          )}
         </Card>
       ) : (
         <Card elevation={0} className="overflow-x-auto p-0 shadow-elevation-1 scrollbar-thin">
           <div className="flex items-center justify-between border-b border-outline-variant bg-surface-container-low px-4 py-3">
             <p className="text-label-medium text-on-surface-variant">
               {filtered.length} dosya gösteriliyor
+              {query.trim() && hiddenClosed > 0 && ` · ${hiddenClosed} kapalı dosya gizli`}
             </p>
           </div>
           <table className="w-full text-body-small">

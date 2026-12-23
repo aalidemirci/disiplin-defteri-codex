@@ -18,7 +18,7 @@
 // çeviri BU dosyada yapılır.
 
 import { api } from "../../lib/api";
-import { unwrap, type Paginated } from "../../lib/pagination";
+import { collectPages, type Paginated } from "../../lib/pagination";
 
 export type { Paginated };
 
@@ -347,10 +347,11 @@ export const odulApi = {
     if (params.studentId) qs.set("student", String(params.studentId));
     if (params.schoolYearId) qs.set("school_year", String(params.schoolYearId));
     if (params.schoolTermId) qs.set("school_term", String(params.schoolTermId));
-    const data = await api.get<Paginated<HonorCertificate> | HonorCertificate[]>(
-      `${BASE}/certificates/?${qs.toString()}`,
+    return collectPages((offset) =>
+      api.get<Paginated<HonorCertificate> | HonorCertificate[]>(
+        `${BASE}/certificates/?${qs.toString()}&offset=${offset}`,
+      ),
     );
-    return unwrap(data);
   },
 
   getCertificate: (id: number) => api.get<HonorCertificate>(`${BASE}/certificates/${id}/`),

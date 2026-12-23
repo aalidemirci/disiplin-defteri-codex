@@ -124,7 +124,7 @@ describe("ToplantiDosyalari", () => {
     expect(await screen.findByText(/Görüşülen disiplin dosyaları \(2\)/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "2025-2026-0001" })).toHaveAttribute(
       "href",
-      "/disiplin/5",
+      "/disiplin/5?sekme=kurul",
     );
     expect(screen.getByText(/Ali Örnek — karar girildi/)).toBeInTheDocument();
     expect(screen.getByText(/Ece Deneme — karar girilmedi/)).toBeInTheDocument();

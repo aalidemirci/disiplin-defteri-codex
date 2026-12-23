@@ -89,7 +89,7 @@ describe("TutanakListesi", () => {
     expect(await screen.findByText("T002")).toBeInTheDocument();
     expect(screen.getByText("Disiplin dosyası görüşme")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "2026-0007" });
-    expect(link).toHaveAttribute("href", "/disiplin/7");
+    expect(link).toHaveAttribute("href", "/disiplin/7?sekme=kurul");
     expect(kapi.listMeetings).toHaveBeenCalledWith("DISCIPLINE");
   });
 

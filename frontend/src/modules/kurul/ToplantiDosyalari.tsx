@@ -214,7 +214,7 @@ function DosyaKarti({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <Link
-              to={`/disiplin/${item.case}`}
+              to={`/disiplin/${item.case}?sekme=kurul`}
               className="text-title-small text-primary underline-offset-2 hover:underline"
             >
               {item.case_no}

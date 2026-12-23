@@ -67,6 +67,11 @@ class DeadlineItem:
         return data
 
 
+def _committee_tab(case_pk: int) -> str:
+    """İşi "Kurul & Karar" sekmesinde yapılan satırın bağlantısı (dosya hep "Genel"de açılıyordu)."""
+    return f"/disiplin/{case_pk}?sekme=kurul"
+
+
 def _severity_for(due: date, today: date) -> str:
     return Severity.OVERDUE if due < today else Severity.UPCOMING
 
@@ -92,7 +97,7 @@ def collect_deadline_items(today: date) -> list[DeadlineItem]:
                 title="İtiraz üst kurula sevk edilmeli (başvuru + 5 iş günü)",
                 due_date=due,
                 statute_ref="md. 169/3",
-                link=f"/disiplin/{case.pk}",
+                link=_committee_tab(case.pk),
             )
         )
 
@@ -109,7 +114,7 @@ def collect_deadline_items(today: date) -> list[DeadlineItem]:
                 ),
                 due_date=deadline,
                 statute_ref="md. 192/3",
-                link=f"/disiplin/{case.pk}",
+                link=_committee_tab(case.pk),
             )
         )
 
@@ -149,7 +154,7 @@ def collect_deadline_items(today: date) -> list[DeadlineItem]:
                     title=title,
                     due_date=due,
                     statute_ref="md. 175",
-                    link=f"/disiplin/{precaution.case_id}",
+                    link=_committee_tab(precaution.case_id),
                 )
             )
 
@@ -167,7 +172,7 @@ def collect_deadline_items(today: date) -> list[DeadlineItem]:
                 ),
                 due_date=None,
                 statute_ref="md. 163/2",
-                link=f"/disiplin/{decision.case_id}",
+                link=_committee_tab(decision.case_id),
             )
         )
     # md. 197 askısı: kurula iade edilmiş / ilçe kuruluna gönderilmiş karar ne onay
@@ -186,7 +191,7 @@ def collect_deadline_items(today: date) -> list[DeadlineItem]:
                 ),
                 due_date=None,
                 statute_ref="md. 197",
-                link=f"/disiplin/{decision.case_id}",
+                link=_committee_tab(decision.case_id),
             )
         )
     for decision in selectors.decisions_awaiting_notification():
@@ -197,7 +202,7 @@ def collect_deadline_items(today: date) -> list[DeadlineItem]:
                 title=f"Karar tebliğ bekliyor ({decision.student.full_name})",
                 due_date=None,
                 statute_ref="md. 169/5",
-                link=f"/disiplin/{decision.case_id}",
+                link=_committee_tab(decision.case_id),
             )
         )
 
@@ -217,7 +222,7 @@ def collect_deadline_items(today: date) -> list[DeadlineItem]:
                         title=f"Kesinleşen ceza e-Okul'a işlenmeli ({decision.student.full_name})",
                         due_date=None,
                         statute_ref="md. 171",
-                        link=f"/disiplin/{case.pk}",
+                        link=_committee_tab(case.pk),
                     )
                 )
 
@@ -238,12 +243,16 @@ def collect_deadline_items(today: date) -> list[DeadlineItem]:
                     severity=Severity.INFO,
                     case_no=case.case_no,
                     title=(
-                        "Dosya kapatılabilir (cezasız karar tebliğ edildi)"
+                        # Kararsız dosya burada yalnız onur kuruluna sevkli olabilir: beklenen
+                        # bir süre yoktur, kurulun görüşmesi beklenir (md. 183/a).
+                        "Onur Kuruluna sevkli dosya — görüşme tamamlandıysa kapatın"
+                        if not penalty_types
+                        else "Dosya kapatılabilir (cezasız karar tebliğ edildi)"
                         if only_no_penalty
                         else "Dosya kapatılabilir (itiraz süresi + tampon doldu)"
                     ),
                     due_date=None,
-                    statute_ref="md. 169",
+                    statute_ref="md. 169" if penalty_types else "md. 183",
                     link=f"/disiplin/{case.pk}",
                 )
             )

@@ -121,7 +121,11 @@ export default function KurtarmaAnahtariDiyalogu({
         </Button>
       </div>
 
-      <label className="flex min-h-12 items-center gap-3 text-body-medium text-on-surface">
+      {/* Onay kutusu kaydedilecek yazı değildir; ESC'te "kaydedilmedi" uyarısı çıkarmasın. */}
+      <label
+        data-unsaved-ignore
+        className="flex min-h-12 items-center gap-3 text-body-medium text-on-surface"
+      >
         <input
           type="checkbox"
           checked={kaydettim}

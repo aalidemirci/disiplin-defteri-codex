@@ -16,6 +16,8 @@ import { useCallback, useEffect, useId, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 
+import { useTabParam } from "../../hooks/useTabParam";
+import { UNSAVED_CONFIRM, useUnsavedEdits } from "../../hooks/useUnsavedEdits";
 import { ApiError } from "../../lib/api";
 import { saveBlob } from "../../lib/download";
 import { SkeletonList } from "../../ui/Skeleton";
@@ -48,9 +50,10 @@ import {
   caseSteps,
   earlierStages,
   isDisciplineCommitteeReferred,
+  isHonorCommitteeOnly,
   nextStepFor,
 } from "./workflow";
-import type { CaseBranch, CardAction } from "./workflow";
+import type { CaseBranch, CardAction, DisciplineTab } from "./workflow";
 import {
   ATTACHMENT_TYPE_TR,
   COMMITTEE_MEMBER_TYPE_TR,
@@ -420,6 +423,8 @@ function CaseIdentityDialog({
   );
 }
 
+const CASE_TABS: readonly DisciplineTab[] = ["genel", "taraflar", "kurul", "evraklar"];
+
 export default function DisiplinDetayPage() {
   const { id } = useParams<{ id: string }>();
   const caseId = Number(id);
@@ -434,7 +439,10 @@ export default function DisiplinDetayPage() {
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState<CaseStage | "OVERRIDE" | "CLOSE" | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [tab, setTab] = useState("genel");
+  // Sekme adres çubuğunda: panel ve toplantı bağlantıları ilgili sekmeyi doğrudan açar.
+  const [tab, setTab] = useTabParam<DisciplineTab>("sekme", CASE_TABS, "genel");
+  const { onFocusCapture, onChangeCapture, hasUnsaved } = useUnsavedEdits();
+  const confirm = useConfirm();
   const [reverting, setReverting] = useState(false);
   const [editingIdentity, setEditingIdentity] = useState(false);
   // §7.5 tazeleme sayaçları: uyarı kaydı yönlendirme önerisini, dosya toplantısı EK-1/karar
@@ -489,11 +497,18 @@ export default function DisiplinDetayPage() {
   const steps = caseSteps(data.current_stage, branch, data.events);
   // Rol-duyarlı ekran (Tur 112) → tek kullanıcıda tüm yetenekler sabit açık;
   // kurul başkanı eşlemesi (committee_chair_id) gereksizleşti.
-  const nextStep = nextStepFor(data.current_stage, branch, caps);
+  const honorOnly = isHonorCommitteeOnly(data.events);
+  const nextStep = nextStepFor(data.current_stage, branch, caps, honorOnly);
+  // Sekme değişince içerik DOM'dan kalkar; yarım kalan form sorulmadan silinmez.
+  const changeTab = async (next: DisciplineTab) => {
+    if (next === tab) return;
+    if (hasUnsaved() && !(await confirm(UNSAVED_CONFIRM))) return;
+    setTab(next);
+  };
   const runAction = (action: CardAction): void => {
     if (action.kind.type === "stage") setAdding(action.kind.stage);
     else if (action.kind.type === "close") setAdding("CLOSE");
-    else setTab(action.kind.tab);
+    else void changeTab(action.kind.tab);
   };
   // Sekme içi bölüm kapıları (Tur 112) — görev ayrımı (müdür / kurul başkanı / memur).
   const canRecordMeeting = caps.isChair || caps.isAdmin;
@@ -531,11 +546,13 @@ export default function DisiplinDetayPage() {
                   }`}
                   title={
                     branch === "B"
-                      ? "Disiplin/onur kuruluna sevk edildi"
+                      ? honorOnly
+                        ? "Onur Kuruluna sevk edildi"
+                        : "Disiplin kuruluna sevk edildi"
                       : "Yazılı uyarı ile yürüyor (kurul yok)"
                   }
                 >
-                  {BRANCH_TR[branch]}
+                  {honorOnly ? "Onur kurulu" : BRANCH_TR[branch]}
                 </span>
               )}
               {data.closed_at && (
@@ -698,7 +715,7 @@ export default function DisiplinDetayPage() {
           <Tabs
             ariaLabel="Disiplin dosyası bölümleri"
             active={tab}
-            onChange={setTab}
+            onChange={(key) => void changeTab(key as DisciplineTab)}
             items={[
               { key: "genel", label: "Genel", icon: "summarize" },
               { key: "taraflar", label: "Taraflar", icon: "groups" },
@@ -708,7 +725,11 @@ export default function DisiplinDetayPage() {
             idBase="disiplin-dosya"
           />
 
-          <div {...tabPanelProps("disiplin-dosya", tab)}>
+          <div
+            {...tabPanelProps("disiplin-dosya", tab)}
+            onFocusCapture={onFocusCapture}
+            onChangeCapture={onChangeCapture}
+          >
             {/* Genel: olay özeti + aşama geçmişi + triaj */}
             {tab === "genel" && (
               <div className="space-y-6">
