@@ -92,7 +92,7 @@ describe("odulApi — onur belgesi uçları (md. 161 + 183/b)", () => {
   it("listCertificates → GET /honor/certificates/?limit=200 (filtresiz, sayfalı yanıt)", async () => {
     apiMock.get.mockResolvedValueOnce({ count: 0, next: null, previous: null, results: [] });
     const out = await odulApi.listCertificates();
-    expect(apiMock.get).toHaveBeenCalledWith("/honor/certificates/?limit=200");
+    expect(apiMock.get).toHaveBeenCalledWith("/honor/certificates/?limit=200&offset=0");
     expect(out).toEqual([]);
   });
 
@@ -100,7 +100,7 @@ describe("odulApi — onur belgesi uçları (md. 161 + 183/b)", () => {
     apiMock.get.mockResolvedValueOnce({ count: 0, next: null, previous: null, results: [] });
     await odulApi.listCertificates({ status: "AWARDED", studentId: 5, schoolYearId: 2 });
     expect(apiMock.get).toHaveBeenCalledWith(
-      "/honor/certificates/?limit=200&status=AWARDED&student=5&school_year=2",
+      "/honor/certificates/?limit=200&status=AWARDED&student=5&school_year=2&offset=0",
     );
   });
 

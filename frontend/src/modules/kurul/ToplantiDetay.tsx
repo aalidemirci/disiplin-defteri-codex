@@ -62,6 +62,8 @@ export default function ToplantiDetay({ meetingId, onBack }: Props) {
   const [candidates, setCandidates] = useState<HonorCertificate[] | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [editingDate, setEditingDate] = useState<string | null>(null);
+  // Gündem / karar metni düzeltmesi (denetim 23.12.2026): kayıttan sonra değiştirilemiyordu.
+  const [editingText, setEditingText] = useState<{ agenda: string; decision: string } | null>(null);
   // VEKÂLET KAYDI (S7): katılımcı düzeltmesinde "Başkan toplantıya katılmadı" kutusu.
   const [chairOptions, setChairOptions] = useState<ActingChairOptions | null>(null);
   const [editingChairAbsent, setEditingChairAbsent] = useState(false);
@@ -192,6 +194,19 @@ export default function ToplantiDetay({ meetingId, onBack }: Props) {
       "Toplantı tarihi güncellendi.",
     );
     if (ok) setEditingDate(null);
+  };
+
+  const saveText = async () => {
+    if (editingText === null) return;
+    const ok = await run(
+      () =>
+        kurulApi.updateMeeting(meeting.id, {
+          agenda: editingText.agenda.trim(),
+          decision_text: editingText.decision.trim(),
+        }),
+      "Gündem ve karar metni güncellendi.",
+    );
+    if (ok) setEditingText(null);
   };
 
   const download = async (kind: "minutes" | "chart") => {
@@ -442,21 +457,65 @@ export default function ToplantiDetay({ meetingId, onBack }: Props) {
         )}
       </section>
 
-      {(meeting.agenda || meeting.decision_text) && (
-        <section className="space-y-2">
+      <section className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-title-medium text-on-surface">Diğer gündem ve kararlar</h3>
-          {meeting.agenda && (
-            <p className="whitespace-pre-line text-body-medium text-on-surface-variant">
-              {meeting.agenda}
-            </p>
+          {editingText === null && (
+            <Button
+              variant="text"
+              icon="edit"
+              onClick={() =>
+                setEditingText({ agenda: meeting.agenda, decision: meeting.decision_text })
+              }
+            >
+              Gündem ve karar metnini düzenle
+            </Button>
           )}
-          {meeting.decision_text && (
-            <p className="whitespace-pre-line text-body-medium text-on-surface">
-              {meeting.decision_text}
+        </div>
+        {editingText !== null ? (
+          <div className="space-y-3">
+            <Textarea
+              id={`${idBase}-agenda`}
+              label="Gündem"
+              value={editingText.agenda}
+              onChange={(e) => setEditingText({ ...editingText, agenda: e.target.value })}
+            />
+            <Textarea
+              id={`${idBase}-decision`}
+              label="Karar (gerekçeli — md. 206)"
+              value={editingText.decision}
+              onChange={(e) => setEditingText({ ...editingText, decision: e.target.value })}
+            />
+            <p className="text-body-small text-on-surface-variant">
+              Karar defteri sayfasını daha önce bastıysanız düzeltmeden sonra yeniden alın.
             </p>
-          )}
-        </section>
-      )}
+            <div className="flex justify-end gap-2">
+              <Button variant="text" onClick={() => setEditingText(null)} disabled={busy}>
+                Vazgeç
+              </Button>
+              <Button icon="save" onClick={() => void saveText()} disabled={busy}>
+                Metni kaydet
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {!meeting.agenda && !meeting.decision_text && (
+              <p className="text-body-medium text-on-surface-variant">Metin girilmemiş.</p>
+            )}
+            {meeting.agenda && (
+              <p className="whitespace-pre-line text-body-medium text-on-surface-variant">
+                {meeting.agenda}
+              </p>
+            )}
+            {meeting.decision_text && (
+              <p className="whitespace-pre-line text-body-medium text-on-surface">
+                {meeting.decision_text}
+              </p>
+            )}
+          </>
+        )}
+      </section>
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

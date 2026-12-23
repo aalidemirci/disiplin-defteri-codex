@@ -138,12 +138,12 @@ const ACCUSED: DisciplineParticipant = {
   notes: "",
 };
 
-function renderPage(over: Partial<DisciplineCase> = {}) {
+function renderPage(over: Partial<DisciplineCase> = {}, yol = "/disiplin/5") {
   dapi.getCase.mockResolvedValue({ ...CASE, ...over });
   return render(
     <SnackbarProvider>
       <ConfirmProvider>
-        <MemoryRouter initialEntries={["/disiplin/5"]}>
+        <MemoryRouter initialEntries={[yol]}>
           <Routes>
             <Route path="/disiplin/:id" element={<DisiplinDetayPage />} />
           </Routes>
@@ -1134,5 +1134,42 @@ describe("DisiplinDetayPage — S9: kapanış kuralı açıklaması", () => {
     expect(kural).toHaveTextContent(/tebliğ edilmesi yeterlidir/);
     expect(kural).toHaveTextContent(/itiraz süresi ve tampon beklenmez/);
     expect(kural).toHaveTextContent(/Cezalı kararda .*itiraz süresi.*tampon.*beklenir/);
+  });
+});
+
+describe("DisiplinDetayPage — sekme ve kaydedilmemiş yazı (denetim 23.12.2026)", () => {
+  it("?sekme=kurul bağlantısı Kurul & Karar sekmesini açar", async () => {
+    bosListeler();
+    renderPage({ current_stage: "DECIDED", events: [SEVK_OLAYI] }, "/disiplin/5?sekme=kurul");
+    expect(await screen.findByRole("tab", { name: /Kurul & Karar/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("yarım form varken sekme değişimi sorar; vazgeçince yazı durur", async () => {
+    bosListeler();
+    const user = userEvent.setup();
+    renderPage({ current_stage: "DECIDED", events: [SEVK_OLAYI] }, "/disiplin/5?sekme=taraflar");
+    await user.click(await screen.findByRole("button", { name: /Katılımcı ekle/ }));
+    const yazi = screen.getAllByRole("textbox")[0];
+    await user.type(yazi, "yarım");
+    await user.click(screen.getByRole("tab", { name: /Genel/ }));
+    await user.click(await screen.findByRole("button", { name: "Yazmaya dön" }));
+    expect(yazi).toHaveValue("yarım");
+
+    await user.click(screen.getByRole("tab", { name: /Genel/ }));
+    await user.click(await screen.findByRole("button", { name: "Kaydetmeden çık" }));
+    expect(screen.getByRole("tab", { name: /Genel/ })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("onur kuruluna sevkli dosyada kapatma sunulur", async () => {
+    bosListeler();
+    renderPage({
+      current_stage: "DECIDED",
+      events: [{ ...SEVK_OLAYI, principal_decisions: ["HONOR_COMMITTEE"] }],
+    });
+    expect(await screen.findByRole("button", { name: /Dosyayı kapat/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Kurul kararlarını gir/ })).toBeNull();
   });
 });

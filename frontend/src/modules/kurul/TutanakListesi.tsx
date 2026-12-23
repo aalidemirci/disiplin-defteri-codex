@@ -103,7 +103,7 @@ export default function TutanakListesi({ councilType }: Props) {
         (m.case_items ?? []).length > 0
           ? ` Gündemindeki dosyaların (${(m.case_items ?? []).map((i) => i.case_no).join(", ")}) toplantı kaydı da silinir.`
           : ""
-      } (Geri alınabilir soft-delete)`,
+      } Bu işlem geri alınamaz; silinen toplantının numarası yeniden kullanılmaz.`,
       confirmLabel: "Sil",
     });
     if (!ok) return;
@@ -226,7 +226,7 @@ export default function TutanakListesi({ councilType }: Props) {
                     <td className="px-4 py-3">
                       {m.discipline_case && m.discipline_case_no ? (
                         <Link
-                          to={`/disiplin/${m.discipline_case}`}
+                          to={`/disiplin/${m.discipline_case}?sekme=kurul`}
                           className="text-primary underline-offset-2 hover:underline"
                         >
                           {m.discipline_case_no}
@@ -236,7 +236,7 @@ export default function TutanakListesi({ councilType }: Props) {
                           {(m.case_items ?? []).map((item) => (
                             <li key={item.id}>
                               <Link
-                                to={`/disiplin/${item.case}`}
+                                to={`/disiplin/${item.case}?sekme=kurul`}
                                 className="text-primary underline-offset-2 hover:underline"
                               >
                                 {item.case_no}

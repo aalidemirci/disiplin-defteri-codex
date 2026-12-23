@@ -30,6 +30,15 @@ export function caseBranch(events: DisciplineEvent[] | undefined): CaseBranch {
   return "A"; // yalnız WRITTEN_WARNING
 }
 
+/** Müdür dosyayı YALNIZ onur kuruluna mı sevk etti? (en son müdür kararı). Bu dosyada ceza
+ * kararı girilmez (md. 163/2, 183/a), dolayısıyla "Kurul kararı" aşaması hiç gelmez; kapanış
+ * doğrudan yapılır (`selectors.close_eligibility_details` ile aynı ayrım). */
+export function isHonorCommitteeOnly(events: DisciplineEvent[] | undefined): boolean {
+  const decided = [...(events ?? [])].reverse().find((e) => e.stage === "DECIDED");
+  const pds = decided?.principal_decisions ?? [];
+  return pds.includes("HONOR_COMMITTEE") && !pds.includes("DISCIPLINE_COMMITTEE");
+}
+
 /** Dosya okul öğrenci ödül ve disiplin kuruluna sevk edildi mi? Ceza kararı yalnız
  * kurulda görüşülüp karara bağlanan dosyaya girilir (md. 163/2; backend de zorlar). */
 export function isDisciplineCommitteeReferred(events: DisciplineEvent[] | undefined): boolean {
@@ -274,6 +283,7 @@ export function nextStepFor(
   stage: CaseStage,
   branch: CaseBranch,
   caps: DisciplineCapabilities,
+  honorOnly = false,
 ): NextStep {
   const mudur = caps.isMudur || caps.isAdmin;
   const chair = caps.isChair || caps.isAdmin;
@@ -310,6 +320,15 @@ export function nextStepFor(
           description: "Yazılı uyarı verildi; kurul süreci gerekmiyor. Dosya kapatılabilir.",
           ownerNote: mudur ? undefined : "Dosyayı müdür kapatır.",
           actions: mudur ? [ACTIONS.close] : [],
+        };
+      // Denetim 23.12.2026: onur kuruluna sevkli dosya disiplin kurulu gibi gösteriliyor,
+      // girilemeyecek kurul kararını bekletiyor ve "Dosyayı kapat" sunmuyordu.
+      if (branch === "B" && honorOnly)
+        return {
+          title: "Sıradaki: Onur Kurulu görüşmesi, sonra kapanış",
+          description:
+            "Dosya Onur Kuruluna sevk edildi. Kurul konuyu görüşür ve kararını okul müdürüne sunar (md. 183/a); bu dosyaya ceza kararı girilmez. Görüşme tamamlanınca dosyayı kapatın. Konu disiplin kuruluna gidecekse “Aşamayı geri al” ile müdür kararını yeniden girin.",
+          actions: [ACTIONS.close],
         };
       if (branch === "B")
         return {

@@ -336,3 +336,22 @@ describe("ToplantiDetay", () => {
     expect(screen.queryByRole("button", { name: /Gündeme teklif ekle/ })).not.toBeInTheDocument();
   });
 });
+
+describe("ToplantiDetay — gündem ve karar metni (denetim 23.12.2026)", () => {
+  it("kayıtlı metin düzeltilip kaydedilir", async () => {
+    const user = userEvent.setup();
+    kapi.getMeeting.mockResolvedValue(meeting({ agenda: "Nöbet", decision_text: "Kabül" }));
+    kapi.updateMeeting.mockResolvedValue(meeting({ agenda: "Nöbet", decision_text: "Kabul" }));
+    ekran();
+    await user.click(
+      await screen.findByRole("button", { name: /Gündem ve karar metnini düzenle/ }),
+    );
+    const karar = screen.getByLabelText(/Karar \(gerekçeli/);
+    await user.clear(karar);
+    await user.type(karar, "Kabul");
+    await user.click(screen.getByRole("button", { name: /Metni kaydet/ }));
+    expect(kapi.updateMeeting).toHaveBeenCalledWith(5, { agenda: "Nöbet", decision_text: "Kabul" });
+    expect(await screen.findByText("Kabul")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Metni kaydet/ })).toBeNull();
+  });
+});

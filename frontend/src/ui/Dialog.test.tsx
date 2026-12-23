@@ -7,6 +7,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import Button from "./Button";
+import { ConfirmProvider } from "./ConfirmProvider";
 import Dialog from "./Dialog";
 
 /** Gerçek kullanım kalıbı: bir buton dialogu açar, dialog kendini kapatır. */
@@ -127,4 +128,52 @@ it("Tab odak tuzağı: son öğeden ilkine, Shift+Tab ilkinden sonuncuya sarar (
   // İlk öğedeyken Shift+Tab → tekrar sona sarar.
   await user.keyboard("{Shift>}{Tab}{/Shift}");
   expect(son).toHaveFocus();
+});
+
+describe("Dialog — kaydedilmemiş yazı (denetim 23.12.2026)", () => {
+  function FormPenceresi({ onClose }: { onClose: () => void }) {
+    const [ad, setAd] = useState("");
+    return (
+      <ConfirmProvider>
+        <Dialog open onClose={onClose} title="Form">
+          <input aria-label="Ad" value={ad} onChange={(e) => setAd(e.target.value)} />
+        </Dialog>
+      </ConfirmProvider>
+    );
+  }
+
+  it("yazı varken ESC onay ister; onaydaki ESC formu kapatmaz", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<FormPenceresi onClose={onClose} />);
+    await user.type(screen.getByLabelText("Ad"), "Ali");
+    await user.keyboard("{Escape}");
+    expect(await screen.findByText(/henüz kaydedilmedi/)).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByText(/henüz kaydedilmedi/)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Ad")).toHaveValue("Ali");
+  });
+
+  it("dışarı tıklamada onaylanınca kapanır", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<FormPenceresi onClose={onClose} />);
+    await user.type(screen.getByLabelText("Ad"), "Ali");
+    await user.click(screen.getByRole("dialog").parentElement!);
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: "Kaydetmeden çık" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("yazılan geri silindiyse sormadan kapanır", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<FormPenceresi onClose={onClose} />);
+    await user.type(screen.getByLabelText("Ad"), "A{Backspace}");
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

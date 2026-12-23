@@ -46,7 +46,7 @@ describe("MudurOnayiKarti", () => {
     expect(await screen.findByText("Müdür onayı bekleyenler")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Can Demir — Kınama/ })).toHaveAttribute(
       "href",
-      "/disiplin/12",
+      "/disiplin/12?sekme=kurul",
     );
     expect(screen.getByRole("link", { name: /1 onur belgesi kararı/ })).toHaveAttribute(
       "href",

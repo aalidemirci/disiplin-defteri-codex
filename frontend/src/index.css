@@ -24,7 +24,9 @@
   /* 2026 görsel yenilemesi: güven veren lacivert + üretkenlik odaklı turkuaz.
      M3 rol isimleri korunur; böylece mevcut ekranların tamamı yeni kimliği
      ortak token katmanından, tek tek ham renk taşımadan alır. */
-  --md-primary: 0 142 146;
+  /* 23.12.2026: eski ton (0 142 146) yazı olarak 3,46-3,97 veriyordu; WCAG AA 4,5 ister.
+     Alt sınırlar src/kontrast.test.ts ile sabit. */
+  --md-primary: 0 114 118;
   --md-on-primary: 255 255 255;
   --md-primary-container: 204 246 243;
   --md-on-primary-container: 0 58 60;
@@ -32,7 +34,7 @@
   --md-on-secondary: 255 255 255;
   --md-secondary-container: 218 235 249;
   --md-on-secondary-container: 13 48 77;
-  --md-tertiary: 180 105 18;
+  --md-tertiary: 160 90 10;
   --md-on-tertiary: 255 255 255;
   --md-tertiary-container: 255 237 207;
   --md-on-tertiary-container: 91 50 0;
@@ -53,7 +55,7 @@
      yükselen yüzeylerde tonal örtü için primary kanalları (= --md-primary). */
   --md-surface-dim: 216 225 231;
   --md-surface-bright: 255 255 255;
-  --md-surface-tint: 0 142 146;
+  --md-surface-tint: 0 114 118;
   --md-outline: 129 146 160;
   --md-outline-variant: 214 223 230;
   --md-inverse-surface: 19 43 63;
@@ -66,8 +68,8 @@
   --dd-sidebar-raised: 12 52 84;
   --dd-on-sidebar: 239 248 252;
   --dd-on-sidebar-muted: 166 193 211;
-  --dd-sidebar-active: 9 166 170;
-  --dd-success: 22 139 92;
+  --dd-sidebar-active: 0 124 128;
+  --dd-success: 14 118 76;
   --dd-success-container: 220 247 235;
   --dd-on-success-container: 10 86 56;
 
@@ -138,7 +140,7 @@
   --dd-sidebar-raised: 10 42 67;
   --dd-on-sidebar: 239 248 252;
   --dd-on-sidebar-muted: 156 185 204;
-  --dd-sidebar-active: 16 173 177;
+  --dd-sidebar-active: 0 124 128;
   --dd-success: 87 213 158;
   --dd-success-container: 14 81 57;
   --dd-on-success-container: 190 246 222;

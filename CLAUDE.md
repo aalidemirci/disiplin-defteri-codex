@@ -330,7 +330,13 @@ ekledikten sonra öğrenci listesi). Mutasyon → invalidasyon eşleşmesini kon
 "Pasif karar tipi seçilince geri dönülemiyor" sınıfı hatalar. Bir durum değişimi
 kullanıcıyı geri dönüşü olmayan bir yere sokuyorsa bulgudur.
 
+**Yarım kalan form (23.12.2026):** `ui/Dialog` ESC / dışarı tıklamada, dosya ekranı sekme
+değişiminde kaydedilmemiş yazı için onay ister (`hooks/useUnsavedEdits.ts`; yazı alanı ve onay
+kutusu sayılır, açılır liste sayılmaz). Kendiliğinden kaydedilen alanların kabına
+`data-unsaved-ignore` konur. Menüden başka sayfaya geçiş ve program penceresini kapatma kapsam dışıdır.
+
 ### 7.7 Tailwind M3 token'ları
+Yazı kontrastı alt sınırı (4,5) `src/kontrast.test.ts` ile sabittir — ana rengi açma.
 Kaynakta kullanılan ama Tailwind çıktısında **üretilmeyen** sınıflar sessizce
 görsel bozulma yapar (`rounded-shape-full`, `/8`-`/12` opaklıkları vaktiyle
 üretilmiyordu). `frontend/src/App.test.tsx` içindeki "M3 token bütünlüğü" testi
@@ -507,6 +513,9 @@ Bunlar testlerle sabitlenmiş; birini bozan bir değişiklik **gerçek** kusurdu
   ayrımı olmadan, hakkında işlem yapılan HER öğrencinin canlı kararı aranır (md. 191/1;
   22.12.2026) — eksikse yalnız gerekçeli override. Karar süresi paneli de aşamaya değil
   kararlara bakar.
+- **Yalnız onur kuruluna sevkli dosya** (son müdür kararı; md. 183/a) ceza kararı ve "Kurul
+  kararı" aşaması beklemez, süre aranmadan kapatılabilir; arayüz "Dosyayı kapat" sunar
+  (`workflow.isHonorCommitteeOnly`, 23.12.2026). Belge üretimi ve md. 157/7 bakımından Dal B'dir.
 - **İşlem tarihleri ileri olamaz** (22.12.2026): onay, md. 197 iade/sevk, tebliğ, itiraz,
   sevki ve sonucu, tedbir başlangıcı/sonlanması, ara karar — `services.common.assert_not_future`.
   İleri olabilenler: toplantı (K7) ve uzaklaştırmanın uygulama başlangıcı.

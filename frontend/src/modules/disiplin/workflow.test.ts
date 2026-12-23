@@ -5,7 +5,14 @@
 import { describe, expect, it } from "vitest";
 
 import { GENERATABLE_DOCUMENT_TYPES } from "./api";
-import { ALL_CAPABILITIES, caseSteps, generatableTypesFor, nextStepFor } from "./workflow";
+import type { DisciplineEvent, PrincipalDecision } from "./api";
+import {
+  ALL_CAPABILITIES,
+  caseSteps,
+  generatableTypesFor,
+  isHonorCommitteeOnly,
+  nextStepFor,
+} from "./workflow";
 import type { CardAction, DisciplineCapabilities, WorkflowStep } from "./workflow";
 
 const caps = (over: Partial<DisciplineCapabilities> = {}): DisciplineCapabilities => ({
@@ -121,5 +128,24 @@ describe("generatableTypesFor — Dal A belge filtresi", () => {
   it("Dal B ve dal-belirsiz (null): tam liste korunur", () => {
     expect(generatableTypesFor("B")).toEqual(GENERATABLE_DOCUMENT_TYPES);
     expect(generatableTypesFor(null)).toEqual(GENERATABLE_DOCUMENT_TYPES);
+  });
+});
+
+describe("onur kuruluna sevk (denetim 23.12.2026)", () => {
+  const karar = (...pds: PrincipalDecision[]) =>
+    ({ stage: "DECIDED", principal_decisions: pds }) as DisciplineEvent;
+
+  it("yalnız SON müdür kararı onur kuruluysa onur dosyasıdır", () => {
+    expect(isHonorCommitteeOnly([karar("HONOR_COMMITTEE")])).toBe(true);
+    expect(isHonorCommitteeOnly([karar("HONOR_COMMITTEE"), karar("DISCIPLINE_COMMITTEE")])).toBe(
+      false,
+    );
+    expect(isHonorCommitteeOnly(undefined)).toBe(false);
+  });
+
+  it("kurul kararı istemez, kapatmayı sunar", () => {
+    const step = nextStepFor("DECIDED", "B", ALL_CAPABILITIES, true);
+    expect(keysOf(step.actions)).toEqual(["close"]);
+    expect(step.description).not.toMatch(/her öğrenci için kurul kararı/);
   });
 });

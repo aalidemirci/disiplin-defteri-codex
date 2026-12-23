@@ -16,6 +16,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { ApiError } from "../../lib/api";
 import { useAutosave } from "../../hooks/useAutosave";
 import type { AutosaveStatus } from "../../hooks/useAutosave";
+import { UNSAVED_CONFIRM } from "../../hooks/useUnsavedEdits";
 import { SkeletonList } from "../../ui/Skeleton";
 import { formatDate, todayIso } from "../../lib/format";
 import Button from "../../ui/Button";
@@ -2126,6 +2127,11 @@ function NarrativeForm({
     enabled: !caseClosed,
   });
 
+  // Son yazılanlar kaydedilemediyse panel sessizce kapanmaz (denetim 23.12.2026).
+  const closePanel = async () => {
+    if ((await autosave.flush()) || (await confirm(UNSAVED_CONFIRM))) onCancel();
+  };
+
   const submit = async () => {
     setBusy(true);
     setError(null);
@@ -2330,7 +2336,13 @@ function NarrativeForm({
       )}
       {/* `fieldset disabled` tüm iç alanları (SelectOrOther dahil) tek noktadan
           salt-okunur yapar — alt bileşenlere disabled prop'u eklemeye gerek yok. */}
-      <fieldset disabled={caseClosed} className="min-w-0 space-y-3">
+      {/* Alanlar kendiliğinden kaydedilir (kapanışta da); yalnız kayıt başarısızken
+          "kaydedilmemiş" sayılır. */}
+      <fieldset
+        disabled={caseClosed}
+        data-unsaved-ignore={autosave.status === "error" ? undefined : ""}
+        className="min-w-0 space-y-3"
+      >
         <p className="text-label-large text-on-surface">Olayla ilgili anlatı (md. 168 / 193)</p>
         {NARRATIVE_FIELDS.map(renderField)}
         <p className="mt-2 text-label-large text-on-surface">EK-1 öğrenci bağlamı (md. 168)</p>
@@ -2389,7 +2401,7 @@ function NarrativeForm({
           <div className="ml-auto">
             <PanelActions
               busy={busy}
-              onCancel={() => void autosave.flush().then(onCancel)}
+              onCancel={() => void closePanel()}
               onSubmit={submit}
               submitLabel="Anlatıyı kaydet"
               cancelLabel="Kapat"

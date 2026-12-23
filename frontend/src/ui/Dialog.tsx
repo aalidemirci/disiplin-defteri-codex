@@ -3,9 +3,19 @@
 // tıklaması kapatır; açılışta ilk odak panele alınır, Tab odak TUZAĞI panel
 // içinde döner (F29, Tur 247 — WCAG 2.1 klavye tuzağı deseni: Tab son öğeden
 // ilkine, Shift+Tab ilkinden sonuncuya sarar). İçerik token tüketir; ham renk/px yok.
+//
+// Kaydedilmemiş yazı (denetim 23.12.2026): panelde yazılıp kaydedilmemiş alan varken ESC /
+// scrim önce onay ister ("Vazgeç" düğmesi bilinçli seçimdir, sormaz). Üst üste pencerede
+// klavyeyi YALNIZ en üstteki dinler; yoksa onaydaki ESC alttaki formu da kapatırdı.
 
-import { useEffect, useRef } from "react";
+import { useCallback, useContext, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
+
+import { UNSAVED_CONFIRM, useUnsavedEdits } from "../hooks/useUnsavedEdits";
+import { ConfirmContext } from "./confirmContext";
+
+/** Açık pencereler, açılış sırasıyla; sonuncusu en üsttekidir. */
+const openDialogs: object[] = [];
 
 /** Panel içindeki klavyeyle odaklanabilir öğeler (F29 odak tuzağı).
  *
@@ -43,6 +53,14 @@ export default function Dialog({
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const aciciRef = useRef<HTMLElement | null>(null);
+  const kimlikRef = useRef({});
+  const confirm = useContext(ConfirmContext);
+  const { onFocusCapture, onChangeCapture, hasUnsaved } = useUnsavedEdits();
+
+  const requestClose = useCallback(async () => {
+    if (confirm !== null && hasUnsaved() && !(await confirm(UNSAVED_CONFIRM))) return;
+    onClose();
+  }, [confirm, hasUnsaved, onClose]);
 
   // Açılışta odağı panele al — YALNIZ open geçişinde (Tur 650). Bu efekt
   // onClose'a bağlanırsa her ebeveyn render'ında yeniden koşar ve panel.focus()
@@ -67,9 +85,21 @@ export default function Dialog({
 
   useEffect(() => {
     if (!open) return;
+    const kimlik = kimlikRef.current;
+    openDialogs.push(kimlik);
+    return () => {
+      openDialogs.splice(openDialogs.indexOf(kimlik), 1);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      if (openDialogs[openDialogs.length - 1] !== kimlikRef.current) return;
       if (e.key === "Escape") {
-        onClose();
+        // En üstteki kapanınca aynı basış alttaki pencerenin dinleyicisine ulaşmasın.
+        e.stopImmediatePropagation();
+        void requestClose();
         return;
       }
       // F29: Tab odak tuzağı — odak dialog dışına çıkamaz, uçlarda sarar.
@@ -99,7 +129,7 @@ export default function Dialog({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, requestClose]);
 
   if (!open) return null;
 
@@ -107,7 +137,7 @@ export default function Dialog({
     <div
       className="fixed inset-0 z-50 flex animate-scrim-in items-center justify-center bg-scrim/[0.32] p-4"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) void requestClose();
       }}
     >
       <div
@@ -116,6 +146,8 @@ export default function Dialog({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
+        onFocusCapture={onFocusCapture}
+        onChangeCapture={onChangeCapture}
         className={`flex max-h-[90vh] w-full animate-dialog-in flex-col overflow-hidden rounded-shape-lg border border-outline-variant bg-surface-container-lowest text-on-surface shadow-elevation-3 outline-none ${
           full ? "max-w-6xl" : wide ? "max-w-3xl" : "max-w-md"
         }`}

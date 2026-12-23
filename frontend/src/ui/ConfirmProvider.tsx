@@ -8,26 +8,13 @@
 //   if (!(await confirm({ message: "'X' silinsin mi?", confirmLabel: "Sil" }))) return;
 // Onayla → Promise true; Vazgeç / ESC / scrim → false.
 
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { useCallback, useContext, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import Button from "./Button";
 import Dialog from "./Dialog";
-
-export interface ConfirmOptions {
-  /** Gövde metni (zorunlu). */
-  message: string;
-  /** Başlık (varsayılan "Onay"). */
-  title?: string;
-  /** Onay butonu etiketi — eylemi tarif etmeli, örn. "Sil"/"Çıkar" (varsayılan "Onayla"). */
-  confirmLabel?: string;
-  /** İptal butonu etiketi (varsayılan "Vazgeç"). */
-  cancelLabel?: string;
-}
-
-type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>;
-
-const ConfirmContext = createContext<ConfirmFn | null>(null);
+import { ConfirmContext } from "./confirmContext";
+import type { ConfirmFn, ConfirmOptions } from "./confirmContext";
 
 export function useConfirm(): ConfirmFn {
   const ctx = useContext(ConfirmContext);

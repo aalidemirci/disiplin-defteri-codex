@@ -63,7 +63,7 @@ export default function MudurOnayiKarti({
         {decisions.map((d) => (
           <li key={`d${d.id}`}>
             <Link
-              to={`/disiplin/${d.case}`}
+              to={`/disiplin/${d.case}?sekme=kurul`}
               className="flex items-center gap-3 px-5 py-3 hover:bg-on-surface/8"
             >
               <Icon name="gavel" className="shrink-0 text-primary" />
