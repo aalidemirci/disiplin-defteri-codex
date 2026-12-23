@@ -26,6 +26,12 @@ from desktop.paths import resource_root
 logger = logging.getLogger("disiplin_defteri.window")
 
 WINDOW_TITLE = "Disiplin Defteri"
+
+#: Kaydedilmemiş yazı varken pencere kapatılırsa sorulan metin (`TitleBarApi.set_unsaved`).
+#: Düğmeler işletim sisteminindir (Windows: Tamam / İptal, Pardus: Evet / Hayır).
+UNSAVED_CLOSE_MESSAGE = (
+    "Yazdıklarınız henüz kaydedilmedi. Programı kapatırsanız silinir.\n\nYine de kapatılsın mı?"
+)
 WINDOW_WIDTH = 1280
 WINDOW_HEIGHT = 860
 WINDOW_MIN_SIZE = (1024, 700)
@@ -221,6 +227,18 @@ class TitleBarApi:
     def bind_window(self, window: Any) -> None:
         self._window = window
 
+    def set_unsaved(self, unsaved: bool) -> bool:
+        """Yarım yazı varken pencere kapatma onayını açar, yokken kapatır.
+
+        Durumu arayüz ÖNCEDEN bildirir (`frontend/src/ui/UnsavedGuard.tsx`): kapanış olayı
+        arayüz iş parçacığında koşar, o anda sayfaya soru sormak (`evaluate_js`) kilitlenir.
+        pywebview `confirm_close` değerini her kapanışta yeniden okur.
+        """
+        if self._window is None:
+            return False
+        self._window.confirm_close = bool(unsaved)
+        return True
+
     def set_titlebar_theme(self, dark: bool) -> bool:
         if self._window is None:
             return False
@@ -277,6 +295,7 @@ def open_window(
         min_size=WINDOW_MIN_SIZE,
         text_select=True,
         js_api=titlebar_api,
+        localization={"global.quitConfirmation": UNSAVED_CLOSE_MESSAGE},
     )
     titlebar_api.bind_window(window)
     logger.info("Pencere açılıyor (%s).", gui_backend_for(system))

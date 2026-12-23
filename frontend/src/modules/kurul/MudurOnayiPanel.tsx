@@ -60,6 +60,7 @@ export default function MudurOnayiPanel() {
       <Card elevation={0} className="max-w-xs p-4 shadow-elevation-1">
         <TextField
           label="Onay tarihi"
+          data-unsaved-ignore
           type="date"
           max={todayIso()}
           value={decisionDate}

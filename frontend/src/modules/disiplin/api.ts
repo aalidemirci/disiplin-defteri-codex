@@ -93,6 +93,17 @@ export interface DisciplineCase {
   // zarar gören (md. 191/2) ve dosyanın son toplantı kaydı vekâletli değil — belgelerde
   // başkan hanesi boş basılır. Metin sunucuda üretilir; uyarır, engellemez.
   chair_warnings?: string[];
+  // "Sıradaki" kartının öğrenci başına somut işleri (yalnız detay; backend `case_tasks`).
+  next_tasks?: CaseTask[];
+}
+
+/** Dosyada bekleyen tek iş. `waiting`: yapılacak iş değil, beklenen gün ya da sonuç. */
+export interface CaseTask {
+  title: string;
+  due_date: string | null;
+  overdue: boolean;
+  waiting: boolean;
+  statute_ref: string;
 }
 
 export interface DisciplineDecisionType {
@@ -1275,9 +1286,61 @@ export function isTerminalStage(stage: CaseStage): boolean {
 
 // --- API çağrıları ---
 
+/** Öğrenci kartı (backend `student_card.build_student_card`; T.C. kimlik no / veli bilgisi yok). */
+export interface StudentCard {
+  student: {
+    id: number;
+    full_name: string;
+    student_number: string;
+    class_label: string;
+    status_display: string;
+  };
+  school_year_name: string;
+  behavior_point: number;
+  honor_eligible: boolean;
+  warning_count: number;
+  penalty_count: number;
+  cases: {
+    id: number;
+    case_no: string;
+    petition_date: string;
+    stage_display: string;
+    closed_at: string | null;
+    role_display: string;
+    is_accused: boolean;
+  }[];
+  decisions: {
+    id: number;
+    case_id: number;
+    case_no: string;
+    decision_date: string;
+    penalty_type_display: string;
+    suspension_days: number | null;
+    approval_status_display: string;
+    in_force: boolean;
+    removed_on: string | null;
+    behavior_point_deduction: number;
+  }[];
+  warnings: { case_id: number; case_no: string; warning_date: string }[];
+  precautions: {
+    id: number;
+    case_id: number;
+    case_no: string;
+    start_date: string;
+    end_date: string;
+    lifted_on: string | null;
+    status_display: string;
+  }[];
+  honors: { id: number; school_year_name: string; term_display: string; status_display: string }[];
+}
+
 const BASE = "/discipline";
 
 export const disiplinApi = {
+  /** Öğrenci kartı: disiplin ve ödül geçmişi (yalnız okur). */
+  studentCard: (studentId: number): Promise<StudentCard> =>
+    api.get<StudentCard>(`${BASE}/students/${studentId}/card/`),
+
   listCases: async (
     params: {
       stage?: CaseStage | "";

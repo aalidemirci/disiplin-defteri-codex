@@ -86,6 +86,7 @@ from apps.disiplin.selectors.participants import (
     participants_for_case,
     should_route_to_committee,
     student_discipline_history,
+    warned_case_ids,
     warnings_for_case,
     warnings_for_student,
 )
@@ -188,6 +189,7 @@ __all__ = [
     "precautions_for_student",
     "should_route_to_committee",
     "student_discipline_history",
+    "warned_case_ids",
     "warnings_for_case",
     "warnings_for_student",
 ]

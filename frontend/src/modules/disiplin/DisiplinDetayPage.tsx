@@ -1,12 +1,12 @@
 // Disiplin dosyası detay sayfası. Bölümler:
-//   - Üst bilgi kartı (dosya no, aşama, dilekçe + özet, öğrenciler)
-//   - Eylem çubuğu (state-machine'e göre sonraki aşamalar + override)
+//   - Üst kart (tek kart, denetim 23.12.2026): künye + öğrenciler, ince aşama şeridi,
+//     "Sıradaki" (öğrenci başına somut işler + state-machine eylemleri + override)
 //   - Olay zaman çizelgesi (events) — her event card'ı aşamaya özgü alanlar gösterir
 //   - Ekler (yükleme/indirme/silme)
 //
 // OYS `modules/disiplin/DisiplinDetayPage.tsx`'ten UYARLANDI (F4-D2). Sapmalar: auth yok
 // (caps=ALL_CAPABILITIES; rol kapıları sabit açık, Limited/KVKK blokları yapısal korunur ama
-// tetiklenmez); CaseStudent `student_id`→`id` (öğrenci çipi bağlantısız — hedef sayfa yok);
+// tetiklenmez); CaseStudent `student_id`→`id` (öğrenci çipi öğrenci kartına gider);
 // rehber sevki personel sicili + sınıf sorumluluğundan önerilir, olayda ad snapshot'ı tutulur; ek yanıtı düz
 // `is_duplicate` (warnings zarfı yok → snackbar bilgisi); toplantı katılanları `attendee_names`
 // + kayıtta event bağı yok (uç kabul etmiyor); uyarıda `issued_by_name` yok; kişi arama
@@ -72,6 +72,7 @@ import type {
   AttachmentType,
   CaseStage,
   CaseStudent,
+  CaseTask,
   DisciplineAttachment,
   DisciplineCase,
   DisciplineCommittee,
@@ -499,6 +500,7 @@ export default function DisiplinDetayPage() {
   // kurul başkanı eşlemesi (committee_chair_id) gereksizleşti.
   const honorOnly = isHonorCommitteeOnly(data.events);
   const nextStep = nextStepFor(data.current_stage, branch, caps, honorOnly);
+  const tasks = data.next_tasks ?? [];
   // Sekme değişince içerik DOM'dan kalkar; yarım kalan form sorulmadan silinmez.
   const changeTab = async (next: DisciplineTab) => {
     if (next === tab) return;
@@ -527,11 +529,11 @@ export default function DisiplinDetayPage() {
       </div>
 
       {/* Üst bilgi kartı */}
-      <Card elevation={2} className="p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <Card elevation={2} className="space-y-3 px-5 py-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-headline-small text-on-surface">{data.case_no}</p>
+              <p className="text-title-large text-on-surface">{data.case_no}</p>
               <span
                 className={`inline-flex items-center rounded-shape-xl px-2.5 py-0.5 text-label-medium ${STAGE_CHIP[data.current_stage]}`}
               >
@@ -613,14 +615,17 @@ export default function DisiplinDetayPage() {
           />
         )}
 
-        {/* Öğrenciler — OYS'de öğrenci-veli listesine bağlantıydı; standalone'da
-            hedef sayfa olmadığından bağlantısız çip olarak gösterilir. */}
-        <div className="mt-4">
-          <p className="text-label-large text-on-surface-variant">İlgili öğrenciler</p>
-          <ul className="mt-2 flex flex-wrap gap-2">
+        {/* Öğrenciler — çip öğrenci kartını açar (geçmiş dosyalar, cezalar, puan). */}
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-label-medium text-on-surface-variant">İlgili öğrenciler</p>
+          <ul className="flex flex-wrap gap-2">
             {data.students.map((s) => (
               <li key={s.id}>
-                <span className="inline-flex items-center gap-2 rounded-shape-xl bg-surface-container-low px-3 py-1 text-body-medium text-on-surface">
+                <Link
+                  to={`/kisiler/ogrenci/${s.id}`}
+                  title="Öğrenci kartını aç"
+                  className="inline-flex items-center gap-2 rounded-shape-xl bg-surface-container-low px-3 py-1 text-body-medium text-on-surface transition hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
                   <Icon name="person" size="sm" />
                   {s.full_name}
                   {s.class_label && (
@@ -628,86 +633,96 @@ export default function DisiplinDetayPage() {
                       · {s.class_label} · #{s.student_number}
                     </span>
                   )}
-                </span>
+                </Link>
               </li>
             ))}
           </ul>
         </div>
-      </Card>
 
-      {/* Aşama rayı — state-machine görselleştirmesi (Tur 108) */}
-      {!isLimited && (
-        <Card elevation={1} className="p-4">
-          <Stepper items={steps} ariaLabel="Disiplin süreci aşamaları" />
-        </Card>
-      )}
+        {/* Aşama rayı — state-machine görselleştirmesi (Tur 108) */}
+        {!isLimited && <Stepper compact items={steps} ariaLabel="Disiplin süreci aşamaları" />}
 
-      {/* Sıradaki adım — state-machine eylemleri bağlam başlığıyla (Tur 108) */}
-      {!isLimited && canUpdate && (
-        <Card elevation={1} className="p-4">
-          {adding === null ? (
-            <div className="space-y-3">
-              <div className="flex items-start gap-2">
-                <Icon name="arrow_forward" className="mt-0.5 text-primary" />
-                <div>
-                  <p className="text-title-small text-on-surface">{nextStep.title}</p>
-                  <p className="text-body-small text-on-surface-variant">{nextStep.description}</p>
-                  {nextStep.ownerNote && (
-                    <p className="mt-1 flex items-center gap-1 text-label-small text-on-surface-variant">
-                      <Icon name="info" size="sm" />
-                      {nextStep.ownerNote}
-                    </p>
-                  )}
+        {/* Sıradaki adım — somut işler + state-machine eylemleri (Tur 108) */}
+        {!isLimited && canUpdate && (
+          <div className="border-t border-outline-variant/70 pt-3">
+            {adding === null ? (
+              <div className="space-y-2">
+                <div className="flex items-start gap-2">
+                  <Icon name="arrow_forward" className="mt-0.5 text-primary" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-title-small text-on-surface">{nextStep.title}</p>
+                    {tasks.length > 0 ? (
+                      <>
+                        <CaseTaskList tasks={tasks} />
+                        <details className="mt-1 text-body-small text-on-surface-variant">
+                          <summary className="w-fit cursor-pointer rounded-shape-xs text-label-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                            Bu aşamada ne yapılır?
+                          </summary>
+                          <p className="mt-1">{nextStep.description}</p>
+                        </details>
+                      </>
+                    ) : (
+                      <p className="text-body-small text-on-surface-variant">
+                        {nextStep.description}
+                      </p>
+                    )}
+                    {nextStep.ownerNote && (
+                      <p className="mt-1 flex items-center gap-1 text-label-small text-on-surface-variant">
+                        <Icon name="info" size="sm" />
+                        {nextStep.ownerNote}
+                      </p>
+                    )}
+                  </div>
                 </div>
+                {(nextStep.actions.length > 0 || (isAdmin && !terminal)) && (
+                  <div className="flex flex-wrap gap-2">
+                    {nextStep.actions.map((action) => (
+                      <Button
+                        key={action.key}
+                        variant={action.variant}
+                        icon={action.icon}
+                        onClick={() => runAction(action)}
+                      >
+                        {action.label}
+                      </Button>
+                    ))}
+                    {isAdmin && !terminal && (
+                      <Button
+                        variant="text"
+                        icon="admin_panel_settings"
+                        onClick={() => setAdding("OVERRIDE")}
+                      >
+                        Aşama atla (gerekçeli)
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
-              {(nextStep.actions.length > 0 || (isAdmin && !terminal)) && (
-                <div className="flex flex-wrap gap-2">
-                  {nextStep.actions.map((action) => (
-                    <Button
-                      key={action.key}
-                      variant={action.variant}
-                      icon={action.icon}
-                      onClick={() => runAction(action)}
-                    >
-                      {action.label}
-                    </Button>
-                  ))}
-                  {isAdmin && !terminal && (
-                    <Button
-                      variant="text"
-                      icon="admin_panel_settings"
-                      onClick={() => setAdding("OVERRIDE")}
-                    >
-                      Aşama atla (gerekçeli)
-                    </Button>
-                  )}
-                </div>
-              )}
-            </div>
-          ) : adding === "CLOSE" ? (
-            <CloseCaseForm
-              caseObj={data}
-              isAdmin={isAdmin}
-              onCancel={() => setAdding(null)}
-              onDone={() => {
-                setAdding(null);
-                load();
-              }}
-            />
-          ) : (
-            <EventForm
-              caseObj={data}
-              stage={adding === "OVERRIDE" ? "DECIDED" : adding}
-              isOverride={adding === "OVERRIDE"}
-              onCancel={() => setAdding(null)}
-              onAdded={() => {
-                setAdding(null);
-                load(); // events listesini güncellemek için detayı yeniden çek
-              }}
-            />
-          )}
-        </Card>
-      )}
+            ) : adding === "CLOSE" ? (
+              <CloseCaseForm
+                caseObj={data}
+                isAdmin={isAdmin}
+                onCancel={() => setAdding(null)}
+                onDone={() => {
+                  setAdding(null);
+                  load();
+                }}
+              />
+            ) : (
+              <EventForm
+                caseObj={data}
+                stage={adding === "OVERRIDE" ? "DECIDED" : adding}
+                isOverride={adding === "OVERRIDE"}
+                onCancel={() => setAdding(null)}
+                onAdded={() => {
+                  setAdding(null);
+                  load(); // events listesini güncellemek için detayı yeniden çek
+                }}
+              />
+            )}
+          </div>
+        )}
+      </Card>
 
       {/* Aşama-bağlamlı çalışma alanı — sekmeler (Tur 108) */}
       {!isLimited && (
@@ -785,7 +800,7 @@ export default function DisiplinDetayPage() {
                     load(true);
                   }}
                 />
-                <PeriodsSection caseObj={data} caps={caps} />
+                <PeriodsSection caseObj={data} caps={caps} onChanged={() => load(true)} />
               </div>
             )}
 
@@ -821,6 +836,48 @@ export default function DisiplinDetayPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+/** "Sıradaki" kartının öğrenci başına işleri: yapılacaklar dolu, beklenenler soluk satır. */
+function CaseTaskList({ tasks }: { tasks: CaseTask[] }) {
+  return (
+    <ul aria-label="Bekleyen işler" className="mt-1 space-y-1">
+      {tasks.map((task, i) => (
+        // Aynı adlı iki öğrenci olabilir; satırların kimliği yoktur.
+        <li
+          key={i}
+          className={`flex items-start gap-2 text-body-medium ${
+            task.waiting ? "text-on-surface-variant" : "text-on-surface"
+          }`}
+        >
+          <Icon
+            name={
+              task.waiting ? "hourglass_empty" : task.overdue ? "warning" : "radio_button_unchecked"
+            }
+            size="sm"
+            className={`mt-1 ${task.overdue ? "text-error" : task.waiting ? "" : "text-primary"}`}
+          />
+          <span>
+            {task.title}
+            {task.due_date && (
+              <span className={task.overdue ? "font-semibold text-error" : ""}>
+                {" "}
+                · {task.waiting ? "" : "son gün "}
+                {formatDate(task.due_date)}
+                {task.overdue && " (geçti)"}
+              </span>
+            )}
+            {task.statute_ref && (
+              <span className="text-label-small text-on-surface-variant">
+                {" "}
+                · {task.statute_ref}
+              </span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

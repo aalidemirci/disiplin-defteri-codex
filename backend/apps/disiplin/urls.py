@@ -116,6 +116,11 @@ urlpatterns = [
         views.PrincipalPendingView.as_view(),
         name="discipline-principal-pending",
     ),
+    path(
+        "discipline/students/<int:student_id>/card/",
+        views.StudentCardView.as_view(),
+        name="discipline-student-card",
+    ),
     # md. 157/7 imha aracı — önizleme → tutanak (kalıcı tek iz) → uygula.
     path(
         "disiplin/imha/onizleme/",

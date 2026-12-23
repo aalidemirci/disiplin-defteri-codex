@@ -31,10 +31,46 @@ const LABEL: Record<StepperStatus, string> = {
 export default function Stepper({
   items,
   ariaLabel,
+  compact = false,
 }: {
   items: StepperItem[];
   ariaLabel?: string;
+  /** İnce tek satır (ikon + etiket yan yana) — başka içerikle aynı kartta kullanılır. */
+  compact?: boolean;
 }) {
+  if (compact)
+    return (
+      <ol
+        aria-label={ariaLabel}
+        className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin"
+      >
+        {items.map((item, i) => (
+          <li
+            key={item.key}
+            className={`flex items-center gap-2 ${i < items.length - 1 ? "flex-1" : ""}`}
+            aria-current={item.status === "current" ? "step" : undefined}
+          >
+            <span
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${NODE[item.status]}`}
+            >
+              <Icon name={item.status === "done" ? "check" : (item.icon ?? "circle")} size="sm" />
+            </span>
+            <span className={`whitespace-nowrap text-label-medium ${LABEL[item.status]}`}>
+              {item.label}
+              {item.status === "skipped" && " (atlandı)"}
+            </span>
+            {i < items.length - 1 && (
+              <span
+                aria-hidden="true"
+                className={`h-0.5 min-w-4 flex-1 ${
+                  item.status === "done" ? "bg-primary" : "bg-outline-variant"
+                }`}
+              />
+            )}
+          </li>
+        ))}
+      </ol>
+    );
   return (
     <ol aria-label={ariaLabel} className="flex items-start gap-1 overflow-x-auto pb-1">
       {items.map((item, i) => (

@@ -33,6 +33,7 @@ const PAGE_TITLES: Array<[prefix: string, title: string]> = [
   ["/odul-disiplin-kurulu", "Ödül ve Disiplin Kurulu"],
   ["/onur-kurulu", "Onur Kurulu"],
   ["/bilgi-notlari", "Bilgi Notları"],
+  ["/kisiler/ogrenci/", "Öğrenci kartı"],
   ["/kisiler", "Kişiler"],
   ["/ayarlar/sinif-sorumlulari", "Sınıf sorumluları"],
   ["/ayarlar", "Ayarlar"],
@@ -218,6 +219,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
           <form
             role="search"
+            data-unsaved-ignore
             onSubmit={submitSearch}
             className="ml-auto hidden h-10 w-full max-w-md items-center gap-2 rounded-shape-md border border-outline-variant bg-surface-container-low px-3 transition focus-within:border-primary focus-within:bg-surface-container-lowest focus-within:ring-2 focus-within:ring-primary/20 md:flex"
           >

@@ -20,6 +20,7 @@ import GuvenlikKapisi from "./modules/guvenlik/GuvenlikKapisi";
 import HakkindaPage from "./modules/hakkinda/HakkindaPage";
 import ImhaPage from "./modules/imha/ImhaPage";
 import KisilerPage from "./modules/kisiler/KisilerPage";
+import OgrenciKartiPage from "./modules/kisiler/OgrenciKartiPage";
 import OdulDisiplinKuruluPage from "./modules/kurul/OdulDisiplinKuruluPage";
 import OnurKuruluPage from "./modules/kurul/OnurKuruluPage";
 import KurulumPage from "./modules/kurulum/KurulumPage";
@@ -59,6 +60,7 @@ export default function App() {
             <Route path="/bilgi-notlari/:notTuru" element={<BilgiNotlariPage />} />
             {/* Öğrenci + personel sicili (OYS'de core modülünün işi; burada yerel). */}
             <Route path="/kisiler" element={<KisilerPage />} />
+            <Route path="/kisiler/ogrenci/:id" element={<OgrenciKartiPage />} />
             {/* Ders yılı, tatil takvimi, okul künyesi. */}
             <Route path="/ayarlar" element={<AyarlarPage />} />
             <Route path="/ayarlar/sinif-sorumlulari" element={<SinifSorumlulariPage />} />

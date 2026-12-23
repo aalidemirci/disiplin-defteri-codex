@@ -5,6 +5,7 @@
 
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "../../lib/api";
@@ -91,11 +92,13 @@ function page<T>(results: T[], count = results.length) {
 
 function renderPage() {
   return render(
-    <SnackbarProvider>
-      <ConfirmProvider>
-        <KisilerPage />
-      </ConfirmProvider>
-    </SnackbarProvider>,
+    <MemoryRouter>
+      <SnackbarProvider>
+        <ConfirmProvider>
+          <KisilerPage />
+        </ConfirmProvider>
+      </SnackbarProvider>
+    </MemoryRouter>,
   );
 }
 

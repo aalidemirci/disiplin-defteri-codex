@@ -471,6 +471,7 @@ function NakilPanel({
             />
             <TextField
               label="Nakil tarihi"
+              data-unsaved-ignore
               type="date"
               value={transferDate}
               onChange={(e) => setTransferDate(e.target.value)}

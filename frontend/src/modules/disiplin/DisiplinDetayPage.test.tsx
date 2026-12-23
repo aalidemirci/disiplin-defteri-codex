@@ -155,6 +155,43 @@ function renderPage(over: Partial<DisciplineCase> = {}, yol = "/disiplin/5") {
 
 afterEach(() => vi.clearAllMocks());
 
+describe("DisiplinDetayPage — üst kart", () => {
+  it("öğrenci başına bekleyen işi yazar; öğrenci adı kartını açar", async () => {
+    dapi.listParticipants.mockResolvedValue([]);
+    dapi.listWarnings.mockResolvedValue([]);
+    dapi.triageSuggestion.mockResolvedValue({ students: [], should_route_to_committee: false });
+    renderPage({
+      next_tasks: [
+        {
+          title: "Emre Can Yılmaz: kurul kararı girilecek",
+          due_date: "2026-06-02",
+          overdue: true,
+          waiting: false,
+          statute_ref: "md. 192/3",
+        },
+        {
+          title: "Dosyanın kapatılabileceği gün",
+          due_date: "2026-06-20",
+          overdue: false,
+          waiting: true,
+          statute_ref: "",
+        },
+      ],
+    });
+    const isler = await screen.findByRole("list", { name: "Bekleyen işler" });
+    expect(isler).toHaveTextContent(
+      "Emre Can Yılmaz: kurul kararı girilecek · son gün 02.06.2026 (geçti) · md. 192/3",
+    );
+    expect(isler).toHaveTextContent("Dosyanın kapatılabileceği gün · 20.06.2026");
+    // Genel açıklama silinmez, katlanır.
+    expect(screen.getByText("Bu aşamada ne yapılır?")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Emre Can Yılmaz/ })).toHaveAttribute(
+      "href",
+      "/kisiler/ogrenci/50",
+    );
+  });
+});
+
 describe("DisiplinDetayPage — rehberliğe sevk", () => {
   it("sınıf eşleştirmesindeki rehberi önerir ve aşamaya ad snapshot'ı gönderir", async () => {
     dapi.listParticipants.mockResolvedValue([]);

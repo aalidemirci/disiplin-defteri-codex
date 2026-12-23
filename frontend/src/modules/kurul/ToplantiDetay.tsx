@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useId, useState } from "react";
 
+import { useUnsavedGuard } from "../../hooks/unsavedGuard";
 import { ApiError } from "../../lib/api";
 import { saveBlob } from "../../lib/download";
 import { formatDate, todayIso } from "../../lib/format";
@@ -55,6 +56,7 @@ const OUTCOME_CHIP: Record<AgendaItem["outcome"], string> = {
 
 export default function ToplantiDetay({ meetingId, onBack }: Props) {
   const snackbar = useSnackbar();
+  const { leave } = useUnsavedGuard();
   const idBase = useId();
   const [meeting, setMeeting] = useState<CouncilMeeting | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -236,7 +238,7 @@ export default function ToplantiDetay({ meetingId, onBack }: Props) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Button variant="text" icon="arrow_back" onClick={onBack}>
+          <Button variant="text" icon="arrow_back" onClick={() => leave(onBack)}>
             Toplantılar
           </Button>
           <h2 className="mt-2 text-title-large text-on-surface">

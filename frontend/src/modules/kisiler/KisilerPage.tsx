@@ -5,6 +5,7 @@
 // KVKK: TCKN LİSTEDE GÖSTERİLMEZ — yalnız düzenleme formunda görünür.
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { useFormErrors } from "../../hooks/useFormErrors";
 import { ApiError } from "../../lib/api";
@@ -232,6 +233,21 @@ function OgrencilerSekmesi() {
     { header: "Sınıf", cell: (s) => s.class_label || "—" },
     { header: "Veli", cell: (s) => s.guardian_name || "—" },
     { header: "Veli telefonu", cell: (s) => s.guardian_phone || "—" },
+    {
+      header: "Geçmiş",
+      // Satırın kendisi düzenleme formunu açar; bağlantı olayı satıra taşmamalı.
+      cell: (s) => (
+        <Link
+          to={`/kisiler/ogrenci/${s.id}`}
+          aria-label={`${s.full_name} öğrenci kartını aç`}
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+          className="font-semibold text-primary hover:underline"
+        >
+          Öğrenci kartı
+        </Link>
+      ),
+    },
   ];
 
   return (
@@ -257,6 +273,7 @@ function OgrencilerSekmesi() {
         <TextField
           className="min-w-60 flex-1"
           label="Ara"
+          data-unsaved-ignore
           value={searchInput}
           onChange={(e) => {
             setSearchInput(e.target.value);
@@ -277,6 +294,7 @@ function OgrencilerSekmesi() {
         />
         <TextField
           label="Şube"
+          data-unsaved-ignore
           value={section}
           onChange={(e) => {
             setSection(e.target.value);
@@ -662,6 +680,7 @@ function PersonelSekmesi() {
         <TextField
           className="min-w-60 flex-1"
           label="Ara"
+          data-unsaved-ignore
           value={searchInput}
           onChange={(e) => {
             setSearchInput(e.target.value);
@@ -970,6 +989,8 @@ function ImportPanel({ kind, onImported }: { kind: ImportKind; onImported: () =>
         </label>
         <textarea
           id={textId}
+          // Excel'den yapıştırılan liste: kaynağı elde durur, aktarmadan sonra da alanda kalır.
+          data-unsaved-ignore
           rows={3}
           value={text}
           onChange={(e) => {
