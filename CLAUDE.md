@@ -335,7 +335,12 @@ kullanıcıyı geri dönüşü olmayan bir yere sokuyorsa bulgudur.
 **Yarım kalan form (23.12.2026):** `ui/Dialog` ESC / dışarı tıklamada, dosya ekranı sekme
 değişiminde kaydedilmemiş yazı için onay ister (`hooks/useUnsavedEdits.ts`; yazı alanı ve onay
 kutusu sayılır, açılır liste sayılmaz). Kendiliğinden kaydedilen alanların kabına
-`data-unsaved-ignore` konur. Menüden başka sayfaya geçiş ve program penceresini kapatma kapsam dışıdır.
+`data-unsaved-ignore` konur. **Sayfa ve pencere düzeyi (24.12.2026):** menüden başka sayfaya geçişte
+`ui/UnsavedGuard.tsx` sorar (`useBlocker` — bu yüzden `main.tsx` veri yönlendiricisi kullanır; yalnız
+YAZI alanları sayılır). Arama / süzgeç alanına `data-unsaved-ignore`, kaydedildikten sonra ekranda
+kalan forma `markSaved`, formu kaldıran sayfa içi geçişe `leave` (`hooks/unsavedGuard.ts`) gerekir.
+Program penceresi: arayüz durumu ~1 sn'de bir `TitleBarApi.set_unsaved` ile bildirir, kapanışta işletim
+sisteminin onay kutusu çıkar (`desktop/window.py`; gerçek pencerede denenmesi borç D3/D6 ile).
 
 ### 7.7 Tailwind M3 token'ları
 Yazı kontrastı alt sınırı (4,5) `src/kontrast.test.ts` ile sabittir — ana rengi açma.
@@ -515,6 +520,11 @@ Bunlar testlerle sabitlenmiş; birini bozan bir değişiklik **gerçek** kusurdu
   ayrımı olmadan, hakkında işlem yapılan HER öğrencinin canlı kararı aranır (md. 191/1;
   22.12.2026) — eksikse yalnız gerekçeli override. Karar süresi paneli de aşamaya değil
   kararlara bakar.
+- **"Sıradaki" kartındaki işler yalnız gösterimdir** (24.12.2026): `case_tasks.case_next_tasks` öğrenci
+  başına bekleyen işi mevcut seçicilerden türetir; kural koymaz, engellemez. Kurula sevksiz dosyada
+  yalnız tedbir satırı üretir. Öğrenci kartı (`student_card.py`, `/kisiler/ogrenci/:id`) yalnız okur;
+  T.C. kimlik no ve veli bilgisi yanıta girmez; uyarı listesi ile sayısı aynı kümedendir
+  (`selectors.warned_case_ids`).
 - **Yalnız onur kuruluna sevkli dosya** (son müdür kararı; md. 183/a) ceza kararı ve "Kurul
   kararı" aşaması beklemez, süre aranmadan kapatılabilir; arayüz "Dosyayı kapat" sunar
   (`workflow.isHonorCommitteeOnly`, 23.12.2026). Belge üretimi ve md. 157/7 bakımından Dal B'dir.

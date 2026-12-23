@@ -54,14 +54,17 @@ const PRECAUTION_STATUS_CHIP: Record<PrecautionStatus, string> = {
 export default function PeriodsSection({
   caseObj,
   caps,
+  onChanged,
 }: {
   caseObj: DisciplineCase;
   caps: DisciplineCapabilities;
+  /** Süre / tedbir değişince dosyanın "Sıradaki" işleri tazelensin (§7.5). */
+  onChanged?: () => void;
 }) {
   return (
     <>
-      <ExtensionsCard caseObj={caseObj} caps={caps} />
-      <PrecautionsCard caseObj={caseObj} caps={caps} />
+      <ExtensionsCard caseObj={caseObj} caps={caps} onCaseChanged={onChanged} />
+      <PrecautionsCard caseObj={caseObj} caps={caps} onCaseChanged={onChanged} />
     </>
   );
 }
@@ -73,9 +76,11 @@ export default function PeriodsSection({
 function ExtensionsCard({
   caseObj,
   caps,
+  onCaseChanged,
 }: {
   caseObj: DisciplineCase;
   caps: DisciplineCapabilities;
+  onCaseChanged?: () => void;
 }) {
   // Süre ara kararı (F-12) kurul başkanına; müdür onayı (F-13) müdüre (md. 192/3).
   // ALL_CAPABILITIES ile ikisi de daima açık.
@@ -109,6 +114,10 @@ function ExtensionsCard({
       });
   }, [caseObj.id]);
   useEffect(load, [load]);
+  const reload = () => {
+    load();
+    onCaseChanged?.();
+  };
 
   if (hidden) return null;
 
@@ -167,7 +176,7 @@ function ExtensionsCard({
             onCancel={() => setAdding(false)}
             onAdded={() => {
               setAdding(false);
-              load();
+              reload();
             }}
           />
         </div>
@@ -193,7 +202,7 @@ function ExtensionsCard({
               extension={x}
               canManage={canApprove}
               canDelete={canDelete}
-              onChanged={load}
+              onChanged={reload}
             />
           ))}
         </ul>
@@ -456,9 +465,11 @@ function ApproveExtensionForm({
 function PrecautionsCard({
   caseObj,
   caps,
+  onCaseChanged,
 }: {
   caseObj: DisciplineCase;
   caps: DisciplineCapabilities;
+  onCaseChanged?: () => void;
 }) {
   // Tedbir / geçici uzaklaştırma (md. 175) müdür yetkisindedir.
   const canManage = caps.isMudur || caps.isAdmin;
@@ -485,6 +496,10 @@ function PrecautionsCard({
       });
   }, [caseObj.id]);
   useEffect(load, [load]);
+  const reload = () => {
+    load();
+    onCaseChanged?.();
+  };
 
   if (hidden) return null;
 
@@ -510,7 +525,7 @@ function PrecautionsCard({
             onCancel={() => setAdding(false)}
             onAdded={() => {
               setAdding(false);
-              load();
+              reload();
             }}
           />
         </div>
@@ -537,7 +552,7 @@ function PrecautionsCard({
               studentName={names[p.student] ?? `Öğrenci #${p.student}`}
               canManage={canManage}
               caseOpen={caseOpen}
-              onChanged={load}
+              onChanged={reload}
             />
           ))}
         </ul>

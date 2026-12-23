@@ -73,6 +73,7 @@ from apps.disiplin.services import council as council_service
 from apps.disiplin.services import council_cases
 from apps.disiplin.services.decisions import update_decision_narrative
 from apps.disiplin.state_machine import InvalidTransitionError
+from apps.disiplin.student_card import build_student_card
 from apps.okul import selectors as okul_selectors
 
 
@@ -1629,6 +1630,16 @@ class DeadlinesView(APIView):
     def get(self, request: Request) -> Response:
         items = deadlines.collect_deadline_items(timezone.localdate())
         return Response([item.to_dict() for item in items])
+
+
+class StudentCardView(APIView):
+    """Öğrenci kartı — disiplin ve ödül geçmişi (yalnız okur; TCKN / veli bilgisi yok)."""
+
+    def get(self, request: Request, student_id: int) -> Response:
+        student = okul_selectors.get_student(student_id)
+        if student is None:
+            raise NotFound("Öğrenci bulunamadı.")
+        return Response(build_student_card(student))
 
 
 class PrincipalPendingView(APIView):

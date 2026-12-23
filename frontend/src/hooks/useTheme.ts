@@ -22,6 +22,8 @@ declare global {
     pywebview?: {
       api?: {
         set_titlebar_theme?: (dark: boolean) => Promise<boolean>;
+        /** Yarım yazı durumu — pencere kapatılırken onay istenir (ui/UnsavedGuard). */
+        set_unsaved?: (unsaved: boolean) => Promise<boolean>;
       };
     };
   }

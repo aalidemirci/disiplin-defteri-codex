@@ -4,10 +4,11 @@
 // okul bilgileri (resmî evrak antedini besleyen kurum künyesi). Altta disiplin
 // karar tipleri ekranına bağlantı kartı. Authsuz program: rol/izin kapısı yoktur.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 
 import { useTabParam } from "../../hooks/useTabParam";
+import { useUnsavedGuard } from "../../hooks/unsavedGuard";
 import { ApiError } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { parseApiFieldErrors } from "../../lib/formErrors";
@@ -76,6 +77,7 @@ function InfoNote({ children }: { children: ReactNode }) {
 
 export default function AyarlarPage() {
   const [tab, setTab] = useTabParam<TabKey>("tab", TABS, "ders-yillari");
+  const { leave } = useUnsavedGuard();
 
   // Ders yılları SAYFA düzeyinde tutulur: hem "Ders Yılları" sekmesi hem de
   // tatil filtresi (aktif yıl) aynı listeden beslenir, aktivasyon sonrası ikisi
@@ -132,7 +134,9 @@ export default function AyarlarPage() {
       <Tabs
         items={TAB_ITEMS}
         active={tab}
-        onChange={(key) => setTab(key as TabKey)}
+        onChange={(key) => {
+          if (key !== tab) leave(() => setTab(key as TabKey));
+        }}
         ariaLabel="Ayarlar bölümleri"
         idBase="ayarlar"
       />
@@ -314,6 +318,8 @@ function SchoolYearRow({ year, onChanged }: { year: SchoolYear; onChanged: () =>
 function SchoolTermEditor({ year }: { year: SchoolYear }) {
   const snackbar = useSnackbar();
   const [terms, setTerms] = useState<SchoolTerm[]>([]);
+  const { markSaved } = useUnsavedGuard();
+  const panelRef = useRef<HTMLDivElement>(null);
   const [firstEnd, setFirstEnd] = useState("");
   const [secondStart, setSecondStart] = useState("");
   const [busy, setBusy] = useState(true);
@@ -346,6 +352,7 @@ function SchoolTermEditor({ year }: { year: SchoolYear }) {
         second_term_start: secondStart,
       });
       setTerms(rows);
+      markSaved(panelRef.current);
       snackbar.success(`${year.name} dönem takvimi kaydedildi.`);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Dönemler kaydedilemedi.");
@@ -355,7 +362,7 @@ function SchoolTermEditor({ year }: { year: SchoolYear }) {
   };
 
   return (
-    <div className="rounded-shape-sm bg-surface-container-low p-4">
+    <div ref={panelRef} className="rounded-shape-sm bg-surface-container-low p-4">
       <p className="text-body-small text-on-surface-variant">
         1. dönem ders yılı başlangıcında, 2. dönem ders yılı bitişinde sonlanır. Aradaki boşluk
         yarıyıl tatilidir.
@@ -806,6 +813,7 @@ function OkulBilgileriPanel() {
   const [province, setProvince] = useState("");
   const [district, setDistrict] = useState("");
   const [principalName, setPrincipalName] = useState("");
+  const { markSaved } = useUnsavedGuard();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const snackbar = useSnackbar();
@@ -838,6 +846,7 @@ function OkulBilgileriPanel() {
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     setError(null);
     if (!schoolName.trim()) {
       setFieldErrors({ school_name: "Okul adı yazılmalıdır (evrak antedinde görünür)." });
@@ -853,6 +862,7 @@ function OkulBilgileriPanel() {
         principal_name: principalName.trim(),
       });
       setConfig(saved);
+      markSaved(form);
       snackbar.success("Okul bilgileri kaydedildi.");
     } catch (err) {
       const split = splitApiError(err, "Okul bilgileri kaydedilemedi.");

@@ -22,29 +22,37 @@ export const UNSAVED_CONFIRM = {
   cancelLabel: "Yazmaya dön",
 };
 
-function asField(target: EventTarget): Field | null {
+function asField(target: EventTarget, textOnly: boolean): Field | null {
   if (target instanceof HTMLTextAreaElement) return target;
-  if (target instanceof HTMLInputElement && !IGNORED_INPUT_TYPES.has(target.type)) return target;
-  return null;
+  if (!(target instanceof HTMLInputElement) || IGNORED_INPUT_TYPES.has(target.type)) return null;
+  if (textOnly && (target.type === "checkbox" || target.type === "password")) return null;
+  return target;
 }
 
 const valueOf = (el: Field): string =>
   el instanceof HTMLInputElement && el.type === "checkbox" ? String(el.checked) : el.value;
 
-export function useUnsavedEdits() {
+/** `textOnly`: onay kutusu ve parola sayılmaz (sayfa düzeyi — ui/UnsavedGuard). */
+export function useUnsavedEdits({ textOnly = false }: { textOnly?: boolean } = {}) {
   const initial = useRef(new WeakMap<Field, string>());
   const edited = useRef(new Set<Field>());
 
   // İlk değer, alan odaklanınca (değişmeden önce) okunur.
-  const onFocusCapture = useCallback((e: FocusEvent) => {
-    const el = asField(e.target);
-    if (el && !initial.current.has(el)) initial.current.set(el, valueOf(el));
-  }, []);
+  const onFocusCapture = useCallback(
+    (e: FocusEvent) => {
+      const el = asField(e.target, textOnly);
+      if (el && !initial.current.has(el)) initial.current.set(el, valueOf(el));
+    },
+    [textOnly],
+  );
 
-  const onChangeCapture = useCallback((e: FormEvent) => {
-    const el = asField(e.target);
-    if (el) edited.current.add(el);
-  }, []);
+  const onChangeCapture = useCallback(
+    (e: FormEvent) => {
+      const el = asField(e.target, textOnly);
+      if (el) edited.current.add(el);
+    },
+    [textOnly],
+  );
 
   const hasUnsaved = useCallback((): boolean => {
     for (const el of edited.current) {
@@ -58,5 +66,14 @@ export function useUnsavedEdits() {
     return false;
   }, []);
 
-  return { onFocusCapture, onChangeCapture, hasUnsaved };
+  // Kaydedilen ama ekranda kalan formun alanları: şimdiki değer yeni başlangıç değeridir.
+  const markSaved = useCallback((scope: Element | null) => {
+    for (const el of edited.current) {
+      if (!scope?.contains(el)) continue;
+      initial.current.set(el, valueOf(el));
+      edited.current.delete(el);
+    }
+  }, []);
+
+  return { onFocusCapture, onChangeCapture, hasUnsaved, markSaved };
 }

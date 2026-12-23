@@ -61,14 +61,26 @@ def student_discipline_history(
     """
     from apps.disiplin.selectors.decisions import penalties_in_force
 
-    warnings = DisciplineWarning.objects.filter(student_id=student_id)
     decisions = DisciplineDecision.objects.filter(student_id=student_id)
     if exclude_case_id is not None:
-        warnings = warnings.exclude(case_id=exclude_case_id)
         decisions = decisions.exclude(case_id=exclude_case_id)
 
     # Cezasız / onaysız / bozulmuş / md. 171/2 ile kaldırılmış karar "ceza" sayılmaz.
     penalty_count = penalties_in_force(decisions).count()
+    warning_count = len(warned_case_ids(student_id, exclude_case_id=exclude_case_id))
+    return DisciplineHistory(
+        student_id=student_id,
+        warning_count=warning_count,
+        penalty_count=penalty_count,
+        should_route_to_committee=(warning_count > 0 or penalty_count > 0),
+    )
+
+
+def warned_case_ids(student_id: int, *, exclude_case_id: int | None = None) -> set[int]:
+    """Öğrencinin müdür uyarısı aldığı dosyalar (md. 157/7-e) — triaj ile öğrenci kartı ortak."""
+    warnings = DisciplineWarning.objects.filter(student_id=student_id)
+    if exclude_case_id is not None:
+        warnings = warnings.exclude(case_id=exclude_case_id)
     # Uyarı = uyarı kaydı olan dosyalar ∪ müdür kararı "Yazılı uyarı" ile kapanan
     # (Dal A) dosyalar — ikincisi uyarı kaydı açılmadan da md. 157/7-e sayılır.
     warned_cases = set(warnings.values_list("case_id", flat=True))
@@ -87,13 +99,7 @@ def student_discipline_history(
     for case_id, decided in latest.items():
         if PrincipalDecision.WRITTEN_WARNING in decided:
             warned_cases.add(case_id)
-    warning_count = len(warned_cases)
-    return DisciplineHistory(
-        student_id=student_id,
-        warning_count=warning_count,
-        penalty_count=penalty_count,
-        should_route_to_committee=(warning_count > 0 or penalty_count > 0),
-    )
+    return warned_cases
 
 
 def should_route_to_committee(student_id: int, *, exclude_case_id: int | None = None) -> bool:

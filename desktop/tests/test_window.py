@@ -10,6 +10,7 @@ import pytest
 from desktop.errors import WebViewUnavailableError
 from desktop.window import (
     WINDOW_TITLE,
+    TitleBarApi,
     gui_backend_for,
     open_window,
     require_window_runtime,
@@ -132,6 +133,32 @@ def test_pencere_baslik_cubugu_tema_koprusunu_frontende_sunar(tmp_path: Path) ->
     api = sahte.pencereler[0]["js_api"]
     assert callable(api.set_titlebar_theme)
     assert api.set_titlebar_theme(True) is False
+
+
+def test_yarim_yazi_varken_pencere_kapanisi_onay_ister(tmp_path: Path) -> None:
+    class _Pencere:
+        confirm_close = False
+
+    pencere = _Pencere()
+
+    class _Webview(_SahteWebview):
+        def create_window(self, title: str, url: str, **kwargs: Any) -> object:
+            super().create_window(title, url, **kwargs)
+            return pencere
+
+    sahte = _Webview()
+    open_window("http://127.0.0.1:1/", webview=sahte, platform="win32", storage_path=tmp_path)
+    acilis = sahte.pencereler[0]
+    assert "kaydedilmedi" in acilis["localization"]["global.quitConfirmation"]
+
+    assert acilis["js_api"].set_unsaved(True) is True
+    assert pencere.confirm_close is True
+    acilis["js_api"].set_unsaved(False)
+    assert pencere.confirm_close is False
+
+
+def test_pencere_baglanmadan_yarim_yazi_bildirimi_yok_sayilir() -> None:
+    assert TitleBarApi(platform="win32").set_unsaved(True) is False
 
 
 def test_windows_baslik_cubugu_koyu_tema_ozelligini_uygular() -> None:

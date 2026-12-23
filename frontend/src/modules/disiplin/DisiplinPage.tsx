@@ -126,6 +126,7 @@ export default function DisiplinPage() {
       >
         <TextField
           label="Dosyalarda ara"
+          data-unsaved-ignore
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Dosya no veya öğrenci adı"

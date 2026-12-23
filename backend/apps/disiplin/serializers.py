@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from django.db.models import Q
+from django.utils import timezone
 from rest_framework import serializers
 
 from apps.disiplin.models import (
@@ -518,6 +519,7 @@ class CaseDetailSerializer(CaseListSerializer):
     close_eligible_on = serializers.SerializerMethodField()
     close_eligible_reason = serializers.SerializerMethodField()
     chair_warnings = serializers.SerializerMethodField()
+    next_tasks = serializers.SerializerMethodField()
 
     class Meta(CaseListSerializer.Meta):
         fields = [
@@ -530,7 +532,14 @@ class CaseDetailSerializer(CaseListSerializer):
             "close_eligible_on",
             "close_eligible_reason",
             "chair_warnings",
+            "next_tasks",
         ]
+
+    def get_next_tasks(self, obj: DisciplineCase) -> list[dict[str, Any]]:
+        """Dosya ekranı "Sıradaki" kartının öğrenci başına somut işleri (`case_tasks`)."""
+        from apps.disiplin.case_tasks import case_next_tasks
+
+        return [task.to_dict() for task in case_next_tasks(obj, timezone.localdate())]
 
     def get_chair_warnings(self, obj: DisciplineCase) -> list[str]:
         """VEKÂLET uyarısı (S7/K4): başkan dosyada şikâyetçi / zarar gören ve vekâlet kaydı
