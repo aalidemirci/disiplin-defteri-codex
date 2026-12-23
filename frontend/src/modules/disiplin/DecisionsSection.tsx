@@ -383,14 +383,18 @@ export default function DecisionsSection({
               ? ` Kayıtlı toplantının tarihi (${notYetHeld
                   .map((m) => formatDate(m.meeting_date))
                   .join(", ")}) henüz gelmedi; yapılmamış toplantıda karar verilemez. ${
-                  notYetHeld.some((m) => (m.decisions?.length ?? 0) > 0)
-                    ? "Toplantı yapıldıysa doğru tarihle yeni bir toplantı kaydedin (karar bağlı toplantı silinemez)"
-                    : "Toplantı yapıldıysa kaydı silip doğru tarihle yeniden kaydedin"
+                  notYetHeld.some((m) => m.council_meeting_no)
+                    ? "Toplantı yapıldıysa tarihini kurul toplantısı ekranında düzeltin"
+                    : notYetHeld.some((m) => (m.decisions?.length ?? 0) > 0)
+                      ? "Toplantı yapıldıysa doğru tarihle yeni bir toplantı kaydedin (karar bağlı toplantı silinemez)"
+                      : "Toplantı yapıldıysa kaydı silip doğru tarihle yeniden kaydedin"
                 }; yapılmadıysa kararı toplantı günü ya da sonrasında girin.`
               : meetings.length > 0 &&
-                (meetings.some((m) => (m.decisions?.length ?? 0) > 0)
-                  ? " Kayıtlı toplantıların yeter sayısı yok; katılanları doğru girerek yeni bir toplantı kaydedin (karar bağlı toplantı silinemez)."
-                  : " Kayıtlı toplantıların yeter sayısı yok; toplantıyı silip katılanları doğru girerek yeniden kaydedin.")}
+                (meetings.some((m) => m.council_meeting_no)
+                  ? " Kayıtlı toplantıların yeter sayısı yok; katılımı kurul toplantısı ekranında düzeltin."
+                  : meetings.some((m) => (m.decisions?.length ?? 0) > 0)
+                    ? " Kayıtlı toplantıların yeter sayısı yok; katılanları doğru girerek yeni bir toplantı kaydedin (karar bağlı toplantı silinemez)."
+                    : " Kayıtlı toplantıların yeter sayısı yok; toplantıyı silip katılanları doğru girerek yeniden kaydedin.")}
           </span>
         </div>
       )}

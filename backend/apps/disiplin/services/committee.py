@@ -14,6 +14,7 @@ from django.db import transaction
 
 from apps.disiplin.models import (
     CommitteeMemberType,
+    CouncilMeeting,
     DisciplineCase,
     DisciplineCommittee,
     DisciplineCommitteeMember,
@@ -242,7 +243,12 @@ def meeting_quorum_message(meeting: DisciplineMeeting, quorum: dict[str, Any]) -
     Toplantıya karar bağlıysa kayıt silinemez; yapılamayan adım önerilmez (§7.6) — çıkış
     yeni bir toplantı kaydıdır.
     """
-    if DisciplineDecision.objects.filter(meeting=meeting).exists():
+    if meeting.council_meeting is not None:
+        remedy = (
+            f"Kurul toplantısı ekranında ({meeting.council_meeting.meeting_no_display}) "
+            "katılımcıları ya da bu dosya için çağrılan yedek üyeleri düzeltin."
+        )
+    elif DisciplineDecision.objects.filter(meeting=meeting).exists():
         remedy = (
             "Bu toplantıya karar bağlı olduğu için kayıt silinemez; katılanları doğru girerek "
             "yeni bir toplantı kaydedin ve kararı o toplantıya bağlı girin."
@@ -271,7 +277,13 @@ def meeting_future_message(meeting: DisciplineMeeting) -> str:
     Eyleme dönük (§7.6): dosya toplantısı kaydı düzenlenemez; tarih yanlış girildiyse kayıt
     silinip doğrusu girilir, toplantıya (eski) karar bağlıysa doğru tarihli yeni kayıt açılır.
     """
-    if DisciplineDecision.objects.filter(meeting=meeting).exists():
+    if meeting.council_meeting is not None:
+        remedy = (
+            "Toplantı yapıldıysa kurul toplantısı ekranında "
+            f"({meeting.council_meeting.meeting_no_display}) tarihi düzeltin; yapılmadıysa "
+            "kararı toplantı günü ya da sonrasında girin."
+        )
+    elif DisciplineDecision.objects.filter(meeting=meeting).exists():
         remedy = (
             "Toplantı yapıldıysa doğru tarihle yeni bir toplantı kaydedin ve kararı o "
             "toplantıya bağlı girin (bu kayda karar bağlı olduğu için kayıt silinemez)."
@@ -463,7 +475,14 @@ def case_chair_warnings(case: DisciplineCase) -> list[str]:
         lacking = [m for m in relevant if not (m.chair_absent and m.acting_chair_id is not None)]
         if not lacking:
             return []
-        if any(m.pk in bound_ids for m in lacking):
+        session = next((m.council_meeting for m in lacking if m.council_meeting), None)
+        if session is not None:
+            # Aşama 2: oturuma bağlı kayıt silinmeden, yerinde düzeltilir.
+            action = (
+                f"kurul toplantısı ekranında ({session.meeting_no_display}) bu dosyanın "
+                "katılımını düzeltip kurula başkanlık eden öğretmen üyeyi seçin"
+            )
+        elif any(m.pk in bound_ids for m in lacking):
             # Karara bağlı toplantı silinemez (S8); çıkış: aynı tarihli doğru kayda taşımak.
             action = (
                 "toplantıyı 'Başkan toplantıya katılmadı' kaydıyla AYNI tarihle yeniden "
@@ -532,6 +551,7 @@ def record_meeting(
     event: DisciplineEvent | None = None,
     chair_absent: bool = False,
     acting_chair_member_id: int | None = None,
+    council_meeting: CouncilMeeting | None = None,
 ) -> DisciplineMeeting:
     """Bir dosya için kurul toplantısı kaydeder; katılanlar kurul üyelerinden seçilir.
 
@@ -548,6 +568,10 @@ def record_meeting(
     `quorum_full`'a (K8 — kurul sonradan büyüse de toplantı yeterli kalır), vekâletli kayıtta
     o günkü başkanın adı `absent_chair_name`'e (K5) yazılır. İleri tarihli toplantı
     kaydedilebilir; ona karar bağlanamaz (K7 — `services.decisions._assert_meeting_usable`).
+
+    `council_meeting` (Aşama 2, 23.12.2026): kayıt o kurul oturumunun gündemine bağlanır;
+    kurul oturumun kurulundan alınır ve toplantıdan sonra kuruldan çıkarılmış üye de
+    katılan sayılabilir. Doğrudan çağrılmaz — `services.council_cases` üzerinden gelir.
     """
     from apps.disiplin.selectors import committee_referred_on, get_active_committee
 
@@ -570,13 +594,18 @@ def record_meeting(
             "olamaz."
         )
 
-    committee = get_active_committee()
+    if council_meeting is not None:
+        from apps.disiplin.services.council import meeting_committee
+
+        committee = meeting_committee(council_meeting)
+        pool = DisciplineCommitteeMember.all_objects.filter(committee=committee)
+    else:
+        committee = get_active_committee()
+        pool = DisciplineCommitteeMember.objects.filter(committee=committee)
     if committee is None:
         raise ValueError("Aktif ders yılı için tanımlı bir disiplin kurulu yok.")
 
-    valid_ids = set(
-        committee.members.filter(pk__in=attendee_member_ids).values_list("id", flat=True)
-    )
+    valid_ids = set(pool.filter(pk__in=attendee_member_ids).values_list("id", flat=True))
     unknown = set(attendee_member_ids) - valid_ids
     if unknown:
         raise ValueError("Katılımcılar aktif kurulun üyeleri arasından seçilmelidir.")
@@ -590,7 +619,7 @@ def record_meeting(
             raise ValueError(
                 chair_conflict_message(committee, case, has_candidate=bool(candidates))
             )
-    _check_conflicts(case, committee.members.filter(pk__in=valid_ids))
+    _check_conflicts(case, pool.filter(pk__in=valid_ids))
     if chair_absent:
         if acting_chair_member_id is None:
             hint = "" if candidates else f" {_NO_CANDIDATE_HINT}"
@@ -616,6 +645,7 @@ def record_meeting(
         acting_chair_id=acting_chair_member_id if chair_absent else None,
         absent_chair_name=committee.chair.full_name if chair_absent else "",
         quorum_full=committee_quorum(committee, 0)["full"],
+        council_meeting=council_meeting,
     )
     meeting.full_clean(exclude=["event"])
     meeting.save()

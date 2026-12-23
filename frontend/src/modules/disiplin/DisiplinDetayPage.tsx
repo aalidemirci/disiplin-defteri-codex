@@ -36,6 +36,10 @@ import Tabs, { tabPanelProps } from "../../ui/Tabs";
 import TextField from "../../ui/TextField";
 import { okulApi } from "../okul/api";
 import type { Personnel } from "../okul/api";
+import { kurulApi } from "../kurul/api";
+import type { CouncilMeeting } from "../kurul/api";
+import DosyaKatilimi, { EMPTY_CASE_ATTENDANCE } from "../kurul/DosyaKatilimi";
+import type { CaseAttendanceValue } from "../kurul/DosyaKatilimi";
 import VekaletUyarisi from "../kurul/VekaletUyarisi";
 import {
   ALL_CAPABILITIES,
@@ -1683,7 +1687,11 @@ function MeetingsSection({
     if (
       !(await confirm({
         title: "Toplantı kaydını sil",
-        message: `${formatDate(m.meeting_date)} tarihli kurul toplantısı kaydı silinsin mi? Karar bu toplantıya bağlı girilir ve EK-1 imza heyeti bu kayıttan alınır; yanlış girildiyse silip doğrusunu kaydedin.`,
+        message: `${formatDate(m.meeting_date)} tarihli kurul toplantısı kaydı silinsin mi? Karar bu toplantıya bağlı girilir ve EK-1 imza heyeti bu kayıttan alınır; yanlış girildiyse silip doğrusunu kaydedin.${
+          m.council_meeting_no
+            ? ` Dosya ${m.council_meeting_no} numaralı kurul toplantısının gündeminden çıkar; toplantıda başka gündem yoksa karar defterindeki kaydı da silinir.`
+            : ""
+        }`,
         confirmLabel: "Sil",
       }))
     )
@@ -1699,6 +1707,19 @@ function MeetingsSection({
       setError(e instanceof ApiError ? e.message : "Toplantı kaydı silinemedi.");
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  // Aşama 2: tutanak dosya başınadır ve oturumdan basılır.
+  const downloadMinutes = async (m: DisciplineMeeting) => {
+    if (!m.council_meeting) return;
+    try {
+      saveBlob(
+        await kurulApi.caseMinutes(m.council_meeting, m.id),
+        `kurul-toplanti-tutanagi-${m.council_meeting_no}-${caseObj.case_no}.pdf`,
+      );
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Tutanak üretilemedi.");
     }
   };
 
@@ -1757,19 +1778,39 @@ function MeetingsSection({
                 <p className="text-body-large text-on-surface">
                   <Icon name="event" size="base" className="mr-1 align-middle text-primary" />
                   {formatDate(m.meeting_date)}
+                  {m.council_meeting && (
+                    <Link
+                      to={`/odul-disiplin-kurulu?sekme=toplantilar&toplanti=${m.council_meeting}`}
+                      className="ml-2 text-body-medium text-primary underline-offset-2 hover:underline"
+                    >
+                      Kurul toplantısı {m.council_meeting_no}
+                    </Link>
+                  )}
                 </p>
-                {/* S8: karar bağlı toplantı silinemez (backend de reddeder) — yapılamayan
-                    adım sunulmaz; gerekçe aşağıda yazılır. */}
-                {canManage && caseOpen && (m.decisions?.length ?? 0) === 0 && (
+                {m.council_meeting && m.has_minutes && (
                   <Button
                     variant="text"
-                    icon="delete"
-                    onClick={() => void removeMeeting(m)}
-                    disabled={deletingId !== null}
+                    icon="picture_as_pdf"
+                    onClick={() => void downloadMinutes(m)}
                   >
-                    Sil
+                    Tutanak
                   </Button>
                 )}
+                {/* S8: karar bağlı toplantı silinemez (backend de reddeder) — yapılamayan
+                    adım sunulmaz; gerekçe aşağıda yazılır. */}
+                {canManage &&
+                  caseOpen &&
+                  (m.decisions?.length ?? 0) === 0 &&
+                  !(m.council_meeting && m.has_minutes) && (
+                    <Button
+                      variant="text"
+                      icon="delete"
+                      onClick={() => void removeMeeting(m)}
+                      disabled={deletingId !== null}
+                    >
+                      Sil
+                    </Button>
+                  )}
               </div>
               <div className="mt-2">
                 <p className="text-label-small text-on-surface-variant">
@@ -1819,9 +1860,11 @@ function MeetingsSection({
                     Toplantı tarihi henüz gelmedi; bu toplantıya karar bağlanamaz
                     {!(canManage && caseOpen)
                       ? "."
-                      : m.decisions && m.decisions.length > 0
-                        ? ". Toplantı yapıldıysa doğru tarihle yeni bir toplantı kaydedin."
-                        : ". Toplantı yapıldıysa kaydı silip doğru tarihle yeniden kaydedin; yapılmadıysa kararı toplantı günü ya da sonrasında girin."}
+                      : m.council_meeting_no
+                        ? `. Toplantı yapıldıysa tarihi kurul toplantısı ekranında (${m.council_meeting_no}) düzeltin; yapılmadıysa kararı toplantı günü ya da sonrasında girin.`
+                        : m.decisions && m.decisions.length > 0
+                          ? ". Toplantı yapıldıysa doğru tarihle yeni bir toplantı kaydedin."
+                          : ". Toplantı yapıldıysa kaydı silip doğru tarihle yeniden kaydedin; yapılmadıysa kararı toplantı günü ya da sonrasında girin."}
                   </span>
                 </p>
               )}
@@ -1835,9 +1878,11 @@ function MeetingsSection({
                     bağlanamaz
                     {!(canManage && caseOpen)
                       ? "."
-                      : m.decisions && m.decisions.length > 0
-                        ? "; katılanları doğru girerek yeni bir toplantı kaydedin."
-                        : "; kaydı silip katılanları doğru girerek yeniden kaydedin."}
+                      : m.council_meeting_no
+                        ? `; katılımı kurul toplantısı ekranında (${m.council_meeting_no}) düzeltin.`
+                        : m.decisions && m.decisions.length > 0
+                          ? "; katılanları doğru girerek yeni bir toplantı kaydedin."
+                          : "; kaydı silip katılanları doğru girerek yeniden kaydedin."}
                   </span>
                 </p>
               )}
@@ -1906,8 +1951,34 @@ function RecordMeetingDialog({
   const [chairOptions, setChairOptions] = useState<ActingChairOptions | null>(null);
   const [chairAbsentChosen, setChairAbsentChosen] = useState(false);
   const [actingChairId, setActingChairId] = useState<number | null>(null);
+  // Aşama 2 (kullanıcı kararı, 23.12.2026 — "tek kayıt, iki kapı"): o gün kurul zaten
+  // toplanmışsa ikinci kayıt açılmaz, dosya o toplantının gündemine alınır; katılanlar
+  // toplantı kaydından gelir. Liste alınamazsa form eskisi gibi çalışır, kural backend'dedir.
+  const [sessions, setSessions] = useState<CouncilMeeting[]>([]);
+  const [chosenSessionId, setChosenSessionId] = useState<number | null>(null);
+  const [attendance, setAttendance] = useState<CaseAttendanceValue>(EMPTY_CASE_ATTENDANCE);
+  const daySessions = sessions.filter(
+    (s) => s.minutes_type === "GENERAL" && s.meeting_date === meetingDate,
+  );
+  const session = daySessions.find((s) => s.id === chosenSessionId) ?? daySessions[0] ?? null;
+  const alreadyOnAgenda = session?.case_items?.some((item) => item.case === caseObj.id) ?? false;
   const snackbar = useSnackbar();
   const fieldIdBase = useId();
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const rows = await kurulApi.listMeetings("DISCIPLINE");
+        if (!cancelled) setSessions(rows);
+      } catch {
+        // Bilgilendirme amaçlı; aynı günün ikinci kaydını backend reddeder.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     disiplinApi
@@ -1946,6 +2017,24 @@ function RecordMeetingDialog({
   };
 
   const submit = async () => {
+    if (session !== null) {
+      setBusy(true);
+      setError(null);
+      try {
+        await disiplinApi.recordMeeting(caseObj.id, {
+          council_meeting: session.id,
+          substitute_member_ids: attendance.substituteIds,
+          acting_chair_member_id: attendance.actingChairId,
+          notes: notes.trim(),
+        });
+        snackbar.success(`Dosya ${session.meeting_no_display} toplantısının gündemine alındı.`);
+        onDone();
+      } catch (err) {
+        setError(err instanceof ApiError ? err.message : "Dosya gündeme alınamadı.");
+        setBusy(false);
+      }
+      return;
+    }
     if (chairAbsent && actingChairId === null) {
       setError("Başkan toplantıya katılmadıysa kurula başkanlık eden öğretmen üyeyi seçin.");
       return;
@@ -1985,9 +2074,9 @@ function RecordMeetingDialog({
           <Button
             icon="check"
             onClick={submit}
-            disabled={busy || loadingCommittee || committee === null}
+            disabled={busy || loadingCommittee || committee === null || alreadyOnAgenda}
           >
-            {busy ? "Kaydediliyor…" : "Kaydet"}
+            {busy ? "Kaydediliyor…" : session ? "Gündeme al" : "Kaydet"}
           </Button>
         </>
       }
@@ -2010,10 +2099,48 @@ function RecordMeetingDialog({
             type="date"
             required
             value={meetingDate}
-            onChange={(e) => setMeetingDate(e.target.value)}
+            onChange={(e) => {
+              setMeetingDate(e.target.value);
+              setAttendance(EMPTY_CASE_ATTENDANCE);
+            }}
           />
 
-          {chairOptions !== null && (
+          {session !== null && (
+            <div className="space-y-3 rounded-shape-sm bg-surface-container-low p-3">
+              <p className="flex items-start gap-1 text-body-medium text-on-surface">
+                <Icon name="info" size="sm" />
+                <span>
+                  {alreadyOnAgenda
+                    ? `Dosya o günkü kurul toplantısının (${session.meeting_no_display}) gündeminde zaten var; katılımı kurul toplantısı ekranında düzeltin.`
+                    : `Bu tarihte kayıtlı kurul toplantısı var (${session.meeting_no_display}); dosya onun gündemine alınır. Katılanlar toplantı kaydından gelir.`}
+                </span>
+              </p>
+              {daySessions.length > 1 && (
+                <Select
+                  label="Kurul toplantısı"
+                  value={String(session.id)}
+                  onChange={(e) => {
+                    setChosenSessionId(Number(e.target.value));
+                    setAttendance(EMPTY_CASE_ATTENDANCE);
+                  }}
+                  options={daySessions.map((s) => ({
+                    value: String(s.id),
+                    label: `Toplantı ${s.meeting_no_display}`,
+                  }))}
+                />
+              )}
+              {!alreadyOnAgenda && (
+                <DosyaKatilimi
+                  meetingId={session.id}
+                  caseId={caseObj.id}
+                  value={attendance}
+                  onChange={setAttendance}
+                />
+              )}
+            </div>
+          )}
+
+          {session === null && chairOptions !== null && (
             <div className="space-y-2 rounded-shape-sm bg-surface-container-low p-3">
               <label className="flex min-h-12 items-center gap-3 text-body-medium text-on-surface">
                 <input
@@ -2090,41 +2217,43 @@ function RecordMeetingDialog({
             </div>
           )}
 
-          <div>
-            <p className="mb-1 text-label-large text-on-surface-variant">
-              Katılan üyeler ({selectedIds.length} seçili)
-            </p>
-            {members.length === 0 ? (
-              <p className="text-body-small text-on-surface-variant">
-                Kurulun üyesi yok. Önce kurula üye ekleyin.
+          {session === null && (
+            <div>
+              <p className="mb-1 text-label-large text-on-surface-variant">
+                Katılan üyeler ({selectedIds.length} seçili)
               </p>
-            ) : (
-              <ul className="space-y-1">
-                {members.map((m) => (
-                  <li key={m.id}>
-                    <label className="flex min-h-12 items-center gap-3 rounded-shape-xs px-2 py-1.5 text-body-medium text-on-surface hover:bg-surface-container-low">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.includes(m.id)}
-                        // Başkanlık eden üye katılanlar arasında kalır (backend de ister).
-                        disabled={chairAbsent && actingChairId === m.id}
-                        onChange={() => toggle(m.id)}
-                        className="h-5 w-5 accent-primary"
-                      />
-                      <span>
-                        {m.member_name}{" "}
-                        <span className="text-label-small text-on-surface-variant">
-                          · {COMMITTEE_MEMBER_TYPE_TR[m.member_type]}
-                          {m.is_substitute ? " (yedek)" : ""}
-                          {m.title ? ` · ${m.title}` : ""}
+              {members.length === 0 ? (
+                <p className="text-body-small text-on-surface-variant">
+                  Kurulun üyesi yok. Önce kurula üye ekleyin.
+                </p>
+              ) : (
+                <ul className="space-y-1">
+                  {members.map((m) => (
+                    <li key={m.id}>
+                      <label className="flex min-h-12 items-center gap-3 rounded-shape-xs px-2 py-1.5 text-body-medium text-on-surface hover:bg-surface-container-low">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(m.id)}
+                          // Başkanlık eden üye katılanlar arasında kalır (backend de ister).
+                          disabled={chairAbsent && actingChairId === m.id}
+                          onChange={() => toggle(m.id)}
+                          className="h-5 w-5 accent-primary"
+                        />
+                        <span>
+                          {m.member_name}{" "}
+                          <span className="text-label-small text-on-surface-variant">
+                            · {COMMITTEE_MEMBER_TYPE_TR[m.member_type]}
+                            {m.is_substitute ? " (yedek)" : ""}
+                            {m.title ? ` · ${m.title}` : ""}
+                          </span>
                         </span>
-                      </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           <div>
             <label

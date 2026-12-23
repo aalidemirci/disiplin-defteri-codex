@@ -19,6 +19,8 @@ from apps.disiplin.selectors.cases import (
     open_cases_for_close_scan,
 )
 from apps.disiplin.selectors.committee import (
+    case_needs_legacy_minutes,
+    cases_awaiting_committee,
     committee_cases_for_minutes,
     committee_for_case,
     committee_members,
@@ -43,6 +45,7 @@ from apps.disiplin.selectors.committee import (
     list_council_meetings,
     meetings_for_case,
     principal_pending,
+    upcoming_sessions_for_case,
 )
 from apps.disiplin.selectors.decisions import (
     appeals_awaiting_forward,
@@ -122,7 +125,10 @@ __all__ = [
     "case_school_year",
     "cases_awaiting_first_step",
     "close_eligibility_details",
+    "case_needs_legacy_minutes",
+    "cases_awaiting_committee",
     "committee_cases_for_minutes",
+    "upcoming_sessions_for_case",
     "committee_decision_deadline",
     "committee_members",
     "committee_referred_on",

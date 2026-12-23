@@ -58,6 +58,13 @@ def _resolve_case_for_minutes(discipline_case_id: int) -> DisciplineCase:
         raise ValueError("Dosya disiplin kuruluna sevk edilmemiş.")
     if not case.decisions.exists():
         raise ValueError("Dosyada kayıtlı resmî karar yok; önce kurul kararlarını girin.")
+    if not selectors.case_needs_legacy_minutes(case):
+        # Aşama 2 (23.12.2026): kararların toplantısı zaten karar defterinde; ikinci tutanak
+        # açılmaz (iki kaydın uyuşmaması buradan doğuyordu).
+        raise ValueError(
+            "Bu dosyanın kararları karar defterinde kayıtlı bir kurul toplantısına bağlı; ayrı "
+            "tutanak açılmaz. Dosyanın tutanağını o toplantının ekranından alın."
+        )
     return case
 
 
@@ -68,6 +75,9 @@ def _name_key(name: object) -> str:
 
 # Başkan atfı kurula göre: ÖDK başkanı md. 188, Onur Kurulu başkanı md. 182.
 _CHAIR_ARTICLE: dict[str, str] = {CouncilType.DISCIPLINE: "md. 188", CouncilType.HONOR: "md. 182"}
+
+#: Karar defterinde kurul başkanının görev satırı (ön-doldurma ve dosyadan açılan oturum).
+CHAIR_TITLE = "Kurul Başkanı (Müdür Yardımcısı)"
 
 _Roster = list[tuple[int | None, int | None, str]]
 
@@ -404,6 +414,7 @@ def create_council_meeting(
     honor_meeting_kind: str = HonorMeetingKind.BOARD,
     honor_certificate_ids: list[int] | None = None,
     chair_absent: bool = False,
+    case_ids: list[int] | None = None,
 ) -> CouncilMeeting:
     """Bir kurulun genel toplantı kararını karar defterine yazar (md. 184/206).
 
@@ -414,6 +425,7 @@ def create_council_meeting(
     defter numarası tekrarlanmaz). CASE_REVIEW: kurula sevkli + kararlı bir
     disiplin dosyası bağlanır; kararlar render anında dosyadan derlenir.
     `honor_certificate_ids` verilirse teklifler gündem maddesi olarak eklenir.
+    `case_ids` (Aşama 2, 23.12.2026): kurula sevkli dosyalar oturumun gündemine alınır.
     """
     if council_type not in CouncilType.values:
         raise ValueError("Geçersiz kurul türü.")
@@ -488,6 +500,10 @@ def create_council_meeting(
     _create_attendees(meeting, attendees)
     if honor_certificate_ids:
         add_agenda_items(meeting, honor_certificate_ids=honor_certificate_ids)
+    if case_ids:
+        from apps.disiplin.services.council_cases import add_cases_to_session
+
+        add_cases_to_session(meeting, case_ids)
     return meeting
 
 
@@ -516,7 +532,13 @@ def update_council_meeting(
     tarihidir) ve Ödül ve Disiplin Kurulunda katılımcı değişikliği yeter sayıyı
     (md. 191/1) bozamaz.
     """
+    from apps.disiplin.services import council_cases
+
     decided = _decided_items(meeting).exists()
+    # Aşama 2: bağlı dosyaların katılımı bu kayıttan türer; değişiklikten ÖNCEKİ durum.
+    before = council_cases.session_state(meeting)
+    if meeting_date is not None and meeting_date != meeting.meeting_date:
+        council_cases.assert_session_date_change(meeting, meeting_date)
     fields: list[str] = []
     if meeting_date is not None and meeting_date != meeting.meeting_date and decided:
         raise ValueError(
@@ -629,6 +651,8 @@ def update_council_meeting(
         and (attendees is not None or now_absent != was_absent)
     ):
         _require_quorum(meeting, tolerate_chair_skip=True)
+    if meeting_date is not None or attendees is not None or now_absent != was_absent:
+        council_cases.sync_session(meeting, before=before)
     return meeting
 
 
@@ -643,6 +667,17 @@ def delete_council_meeting(meeting: CouncilMeeting) -> None:
         raise ValueError(
             "Karara bağlanmış gündem maddesi olan toplantı silinemez; önce kararları geri alın."
         )
+    from apps.disiplin.services import council_cases
+    from apps.disiplin.services.committee import delete_meeting
+
+    decided_cases = council_cases.cases_with_decisions(meeting)
+    if decided_cases:
+        raise ValueError(
+            f"Bu toplantıda karara bağlanmış dosya var ({', '.join(decided_cases)}); toplantı "
+            "silinemez. Önce o dosyalardaki kararları silin ya da başka toplantıya bağlayın."
+        )
+    for case_meeting in council_cases.linked_case_meetings(meeting):
+        delete_meeting(case_meeting)
     for item in meeting.agenda_items.all():
         item.delete()
     for att in meeting.attendees.all():
@@ -1215,7 +1250,7 @@ def prefill_attendees(
         if committee is not None:
             _add(
                 committee.chair.full_name,
-                "Kurul Başkanı (Müdür Yardımcısı)",
+                CHAIR_TITLE,
                 is_chair=True,
                 user_id=committee.chair_id,
             )

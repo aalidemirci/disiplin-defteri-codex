@@ -40,6 +40,7 @@ from apps.disiplin.models import (
     DisciplineCase,
     DisciplineDecision,
     DisciplineDecisionType,
+    DisciplineMeeting,
     DocumentType,
     HonorCertificate,
     HonorCertificateStatus,
@@ -69,6 +70,7 @@ from apps.disiplin.serializers import (
     WarningSerializer,
 )
 from apps.disiplin.services import council as council_service
+from apps.disiplin.services import council_cases
 from apps.disiplin.services.decisions import update_decision_narrative
 from apps.disiplin.state_machine import InvalidTransitionError
 from apps.okul import selectors as okul_selectors
@@ -330,8 +332,24 @@ class DisciplineCaseViewSet(viewsets.GenericViewSet[DisciplineCase]):
         case = _get_case_or_404(pk)
         if request.method == "GET":
             return Response(MeetingSerializer(selectors.meetings_for_case(case), many=True).data)
+        # Aşama 2 (23.12.2026) — tek kayıt, iki kapı: `council_meeting` verilirse dosya o kurul
+        # oturumunun gündemine alınır; verilmezse yeni oturum açılır.
+        session_id = _to_int(request.data.get("council_meeting"))
+        if session_id is not None:
+            session = selectors.get_council_meeting(session_id)
+            if session is None:
+                raise NotFound("Kurul toplantısı bulunamadı.")
+            with _service_errors():
+                joined = council_cases.add_case_to_session(
+                    session,
+                    case,
+                    substitute_member_ids=_int_list(request.data.get("substitute_member_ids")),
+                    acting_chair_member_id=_to_int(request.data.get("acting_chair_member_id")),
+                    notes=str(request.data.get("notes", "")),
+                )
+            return Response(MeetingSerializer(joined).data, status=201)
         with _service_errors():
-            meeting = services.record_meeting(
+            meeting = council_cases.record_case_session(
                 case,
                 meeting_date=_parse_date(request.data.get("meeting_date")),
                 attendee_member_ids=[int(i) for i in request.data.get("attendee_member_ids", [])],
@@ -351,7 +369,7 @@ class DisciplineCaseViewSet(viewsets.GenericViewSet[DisciplineCase]):
         if meeting is None:
             raise NotFound("Toplantı kaydı bulunamadı.")
         with _service_errors():
-            services.delete_meeting(meeting)
+            council_cases.remove_case_from_session(meeting, drop_empty=True)
         return Response(status=204)
 
     @action(detail=True, methods=["get", "post"], url_path="participants")
@@ -1377,6 +1395,7 @@ class CouncilMeetingViewSet(viewsets.GenericViewSet[Any]):
                 honor_meeting_kind=str(request.data.get("honor_meeting_kind", "BOARD")),
                 honor_certificate_ids=_int_list(request.data.get("honor_certificate_ids")),
                 chair_absent=_parse_bool(request.data.get("chair_absent")),
+                case_ids=_int_list(request.data.get("case_ids")),
             )
         refreshed = selectors.get_council_meeting(meeting.pk)
         return Response(CouncilMeetingSerializer(refreshed or meeting).data, status=201)
@@ -1475,6 +1494,100 @@ class CouncilMeetingViewSet(viewsets.GenericViewSet[Any]):
             school_year_id=year_id,
         )
         return Response(HonorCertificateSerializer(candidates, many=True).data)
+
+    # ---------------------------------------------- oturumdaki dosyalar (Aşama 2)
+    @action(detail=False, methods=["get"], url_path="awaiting-cases")
+    def awaiting_cases(self, request: Request) -> Response:
+        """Kurul gündemini bekleyen disiplin dosyaları (en eski sevk önce)."""
+        return Response(
+            [
+                {
+                    "id": case.pk,
+                    "case_no": case.case_no,
+                    "students": [link.student.full_name for link in case.case_students.all()],
+                    "referred_on": referred_on.isoformat(),
+                    "decision_deadline": (
+                        deadline.isoformat()
+                        if (deadline := selectors.committee_decision_deadline(case)) is not None
+                        else None
+                    ),
+                    # Gündeme alındığı, bugün ya da ileri tarihli toplantılar.
+                    "meetings": [
+                        {"id": s.pk, "meeting_no_display": s.meeting_no_display}
+                        for s in selectors.upcoming_sessions_for_case(case)
+                    ],
+                }
+                for case, referred_on in selectors.cases_awaiting_committee()
+            ]
+        )
+
+    @action(detail=True, methods=["post"], url_path="cases")
+    def cases(self, request: Request, pk: str | None = None) -> Response:
+        """Dosyayı oturumun gündemine alır."""
+        session = self._get(pk)
+        case = _get_case_or_404(str(request.data.get("case", "")))
+        with _service_errors():
+            council_cases.add_case_to_session(
+                session,
+                case,
+                substitute_member_ids=_int_list(request.data.get("substitute_member_ids")),
+                acting_chair_member_id=_to_int(request.data.get("acting_chair_member_id")),
+            )
+        return self._fresh(session)
+
+    @action(detail=True, methods=["get"], url_path="case-preview")
+    def case_preview(self, request: Request, pk: str | None = None) -> Response:
+        """Dosya bu oturumda görüşülürse katılanlar, katılamayanlar, yedekler (`?case=`)."""
+        session = self._get(pk)
+        case = _get_case_or_404(request.query_params.get("case"))
+        with _service_errors():
+            return Response(council_cases.case_attendance_preview(session, case))
+
+    def _get_case_item(self, pk: str | None, item_id: str) -> DisciplineMeeting:
+        session = self._get(pk)
+        for item in council_cases.linked_case_meetings(session):
+            if str(item.pk) == item_id:
+                return item
+        raise NotFound("Dosya bu toplantının gündeminde bulunamadı.")
+
+    @action(detail=True, methods=["patch", "delete"], url_path=r"cases/(?P<item_id>[0-9]+)")
+    def case_item(self, request: Request, item_id: str, pk: str | None = None) -> Response:
+        """Dosyanın katılımını / karar esasını / karşı görüşünü düzeltir ya da gündemden çıkarır."""
+        item = self._get_case_item(pk, item_id)
+        with _service_errors():
+            if request.method == "DELETE":
+                council_cases.remove_case_from_session(item)
+            else:
+                data = request.data
+                council_cases.update_case_attendance(
+                    item,
+                    substitute_member_ids=(
+                        _int_list(data.get("substitute_member_ids"))
+                        if "substitute_member_ids" in data
+                        else None
+                    ),
+                    acting_chair_member_id=_to_int(data.get("acting_chair_member_id")),
+                    decision_basis=data.get("decision_basis"),
+                    dissent_note=data.get("dissent_note"),
+                )
+        return self._fresh(self._get(pk))
+
+    @action(detail=True, methods=["get"], url_path=r"cases/(?P<item_id>[0-9]+)/minutes")
+    def case_minutes(self, request: Request, item_id: str, pk: str | None = None) -> FileResponse:
+        """Oturumdaki tek dosyanın karar defteri tutanağı — içerik DB'de saklanmaz."""
+        from io import BytesIO
+
+        item = self._get_case_item(pk, item_id)
+        with _service_errors():
+            pdf_bytes = doc_engine.render_case_session_minutes(item)
+        session = item.council_meeting
+        number = session.meeting_no_display if session is not None else ""
+        filename = f"kurul-toplanti-tutanagi-{number}-{item.case.case_no}.pdf"
+        response = FileResponse(
+            BytesIO(pdf_bytes), filename=filename, content_type="application/pdf"
+        )
+        response["Content-Disposition"] = f'inline; filename="{filename}"'
+        return response
 
     @action(detail=False, methods=["get"], url_path="prefill")
     def prefill(self, request: Request) -> Response:

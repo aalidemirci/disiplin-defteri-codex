@@ -246,6 +246,11 @@ export interface DisciplineMeeting {
   quorum?: MeetingQuorum;
   // Bu toplantıya bağlı CANLI kararlar — karar bağlı toplantı silinemez.
   decisions?: MeetingDecisionRef[];
+  // Aşama 2 (23.12.2026): kaydın bağlı olduğu kurul oturumu (karar defteri). null = eski kayıt.
+  council_meeting?: number | null;
+  council_meeting_no?: string | null;
+  // Bu toplantıda verilmiş karar var (md. 197 ilk görüşmesi dahil): tutanak alınır, silinemez.
+  has_minutes?: boolean;
 }
 
 export interface MeetingQuorum {
@@ -308,6 +313,14 @@ export interface MeetingCreateBody {
   // VEKÂLET KAYDI (S7): başkan katılmadıysa true + başkanlık eden üyenin (kurul üyesi) id'si.
   chair_absent?: boolean;
   acting_chair_member_id?: number | null;
+}
+
+// Aşama 2: dosya, o gün zaten kayıtlı kurul toplantısının gündemine alınır (katılım oturumdan).
+export interface MeetingJoinBody {
+  council_meeting: number;
+  substitute_member_ids?: number[];
+  acting_chair_member_id?: number | null;
+  notes?: string;
 }
 
 // =============================================================================
@@ -1390,7 +1403,7 @@ export const disiplinApi = {
   listMeetings: (caseId: number) =>
     api.get<DisciplineMeeting[]>(`${BASE}/cases/${caseId}/meeting/`),
 
-  recordMeeting: (caseId: number, body: MeetingCreateBody) =>
+  recordMeeting: (caseId: number, body: MeetingCreateBody | MeetingJoinBody) =>
     api.post<DisciplineMeeting>(`${BASE}/cases/${caseId}/meeting/`, body),
 
   // VEKÂLET KAYDI (S7): başkan + başkan bu dosyada engelli mi + başkanlık edebilecek üyeler.

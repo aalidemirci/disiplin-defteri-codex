@@ -135,4 +135,5 @@ Kullanıcı tespiti: menü ve ekranlar iki kurulun ayrı işleyişini yansıtmı
 5. Kurul kabul kararı okul müdürüne sunulur (md. 196/3); müdür onayı ÖDK ekranında ve Panel'de
    "Müdür onayı bekleyenler" kartında görünür.
 
-Disiplin dosyasının Ödül ve Disiplin Kurulunda görüşülmesi Aşama 2'ye bırakıldı (teknik borç M9).
+Aşama 2 (23.12.2026): kurula sevk edilen disiplin dosyaları da Ödül ve Disiplin Kurulunun gündemine
+alınır; bir toplantıda birden çok dosya görüşülür, tutanak dosya başına ayrı düzenlenir.

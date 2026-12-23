@@ -27,6 +27,7 @@ import type { HonorCertificate } from "../odul/api";
 import { DECISION_BASIS_TR, MINUTES_TYPE_TR, kurulApi, listSchoolYears } from "./api";
 import type {
   ActingChairOptions,
+  AwaitingCase,
   CaseOption,
   CouncilMeeting,
   CouncilType,
@@ -50,6 +51,8 @@ interface Props {
   onCancel: () => void;
   /** Toplantı açılırken gündeme alınacak teklifler (Gündem sekmesinden). */
   agendaCertificates?: HonorCertificate[];
+  /** Toplantı açılırken gündeme alınacak disiplin dosyaları (Aşama 2, 23.12.2026). */
+  agendaCases?: AwaitingCase[];
 }
 
 export default function ToplantiForm({
@@ -57,11 +60,12 @@ export default function ToplantiForm({
   onCreated,
   onCancel,
   agendaCertificates = [],
+  agendaCases = [],
 }: Props) {
   const snackbar = useSnackbar();
   const idBase = useId();
   const isDiscipline = councilType === "DISCIPLINE";
-  const hasAgenda = agendaCertificates.length > 0;
+  const hasAgenda = agendaCertificates.length > 0 || agendaCases.length > 0;
   const [meetingDate, setMeetingDate] = useState("");
   const [honorMeetingKind, setHonorMeetingKind] = useState<HonorMeetingKind>("BOARD");
   const [decisionBasis, setDecisionBasis] = useState<DecisionBasis>("UNANIMITY");
@@ -234,7 +238,10 @@ export default function ToplantiForm({
         discipline_case_id: minutesType === "CASE_REVIEW" && caseId ? Number(caseId) : null,
         attendees: rowsToAttendees(rows),
         ...(vekalet ? { chair_absent: true } : {}),
-        ...(hasAgenda ? { honor_certificate_ids: agendaCertificates.map((c) => c.id) } : {}),
+        ...(agendaCertificates.length > 0
+          ? { honor_certificate_ids: agendaCertificates.map((c) => c.id) }
+          : {}),
+        ...(agendaCases.length > 0 ? { case_ids: agendaCases.map((c) => c.id) } : {}),
       });
       snackbar.success(`Tutanak kaydedildi (Toplantı No: ${created.meeting_no_display}).`);
       onCreated(created);
@@ -253,7 +260,27 @@ export default function ToplantiForm({
 
       <BilesimUyarisi warnings={compositionWarnings} />
 
-      {hasAgenda && (
+      {agendaCases.length > 0 && (
+        <Card elevation={0} className="space-y-2 bg-surface-container-low p-4">
+          <p className="text-title-small text-on-surface">
+            Görüşülecek disiplin dosyaları ({agendaCases.length})
+          </p>
+          <ul className="list-inside list-disc text-body-medium text-on-surface-variant">
+            {agendaCases.map((c) => (
+              <li key={c.id}>
+                {c.case_no} — {c.students.join(", ")}
+              </li>
+            ))}
+          </ul>
+          <p className="text-body-small text-on-surface-variant">
+            Bir dosyada şikâyetçi ya da zarar gören üye yalnız o dosyada katılmamış sayılır (md.
+            191/2); o dosya için yedek üye toplantı ekranında eklenir. Kararlar dosya ekranında
+            girilir.
+          </p>
+        </Card>
+      )}
+
+      {agendaCertificates.length > 0 && (
         <Card elevation={0} className="space-y-2 bg-surface-container-low p-4">
           <p className="text-title-small text-on-surface">
             Gündeme alınacak teklifler ({agendaCertificates.length})
@@ -332,8 +359,9 @@ export default function ToplantiForm({
             <Card elevation={0} className="flex items-start gap-2 bg-surface-container-low p-3">
               <Icon name="info" className="shrink-0 text-primary" />
               <p className="text-body-small text-on-surface-variant">
-                Bağlanabilecek dosya yok: dosya kurula sevk edilmiş ve en az bir öğrenci için resmî
-                kurul kararı (dosya detayı → Kararlar) girilmiş olmalıdır.
+                Bağlanabilecek dosya yok. Bu tür yalnız kararı karar defterindeki bir toplantıya
+                bağlı olmayan eski dosyalar içindir; yeni dosyaları Gündem sekmesinden toplantıya
+                alın, tutanağı toplantı ekranında dosya başına alınır.
               </p>
             </Card>
           )}

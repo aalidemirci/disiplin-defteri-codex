@@ -13,6 +13,7 @@ import type { CouncilMeeting } from "./api";
 const kapi = vi.hoisted(() => ({
   agendaCandidates: vi.fn(),
   listMeetings: vi.fn(),
+  awaitingCases: vi.fn((): Promise<unknown[]> => Promise.resolve([])),
   createMeeting: vi.fn(),
   prefill: vi.fn(() =>
     Promise.resolve({
@@ -124,5 +125,45 @@ describe("GundemPanel", () => {
     expect(await screen.findByText(/Karar bekleyen toplantılar \(1\)/)).toBeInTheDocument();
     expect(screen.getByText(/1 madde karar bekliyor/)).toBeInTheDocument();
     expect(screen.getByText(/kurul kararı bekleyen öneri yok/)).toBeInTheDocument();
+  });
+
+  // Aşama 2 (23.12.2026): bir toplantıda birden çok dosya, onur teklifiyle birlikte.
+  it("seçilen iki dosya aynı toplantının gündemine alınır; süresi geçen dosya işaretlenir", async () => {
+    const user = userEvent.setup();
+    kapi.agendaCandidates.mockResolvedValue([TEKLIF]);
+    kapi.listMeetings.mockResolvedValue([]);
+    kapi.awaitingCases.mockResolvedValue([
+      {
+        id: 5,
+        case_no: "2025-2026-0001",
+        students: ["Ilgaz Şahin"],
+        referred_on: "2026-05-04",
+        decision_deadline: "2026-05-18",
+        meetings: [{ id: 9, meeting_no_display: "T004" }],
+      },
+      {
+        id: 6,
+        case_no: "2025-2026-0002",
+        students: ["İpek Örnek"],
+        referred_on: "2026-05-05",
+        decision_deadline: "2099-05-19",
+        meetings: [],
+      },
+    ]);
+    kapi.createMeeting.mockResolvedValue({ id: 43, meeting_no_display: "T005" } as CouncilMeeting);
+    ekran();
+
+    expect(await screen.findAllByText("(süre geçti)")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /T004 gündeminde/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: /2025-2026-0001/ }));
+    await user.click(screen.getByRole("checkbox", { name: /2025-2026-0002/ }));
+    await user.click(screen.getByRole("button", { name: /Seçilenlerle toplantı aç \(2\)/ }));
+    expect(await screen.findByText(/Görüşülecek disiplin dosyaları \(2\)/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Toplantı Tarihi"), "2026-06-01");
+    await user.click(screen.getByRole("button", { name: "Toplantıyı aç" }));
+
+    const body = kapi.createMeeting.mock.calls[0][0] as Record<string, unknown>;
+    expect(body.case_ids).toEqual([5, 6]);
+    expect(body).not.toHaveProperty("honor_certificate_ids");
   });
 });

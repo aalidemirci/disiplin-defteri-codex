@@ -30,6 +30,7 @@ import {
   COUNCIL_TYPE_TR,
   DECISION_BASIS_TR,
   OUTCOME_ACTION_TR,
+  isCaseOnlySession,
   kurulApi,
 } from "./api";
 import type { ActingChairOptions, AgendaItem, CouncilMeeting, DecisionBasis } from "./api";
@@ -38,6 +39,7 @@ import BilesimUyarisi from "./BilesimUyarisi";
 import KatilimciEditor, { attendeeToRow, rowsToAttendees, validateRows } from "./KatilimciEditor";
 import type { AttendeeRow } from "./KatilimciEditor";
 import Textarea from "./Textarea";
+import ToplantiDosyalari from "./ToplantiDosyalari";
 import VekaletUyarisi from "./VekaletUyarisi";
 
 interface Props {
@@ -95,7 +97,13 @@ export default function ToplantiDetay({ meetingId, onBack }: Props) {
   // Karar tarihi = toplantı tarihi: yapılmamış toplantının kararı yazılamaz (backend de reddeder).
   const notHeldYet = meeting.meeting_date > todayIso();
   // Karara bağlı maddesi olan toplantının tarihi değişmez (önce karar geri alınır).
-  const dateEditable = items.every((item) => item.outcome === "PENDING");
+  // Aşama 2: gündemindeki dosyada karar varsa da değişmez (karar tarihi = toplantı tarihi).
+  const caseItems = meeting.case_items ?? [];
+  const dateEditable =
+    items.every((item) => item.outcome === "PENDING") &&
+    caseItems.every((item) => !item.has_minutes && (item.decisions ?? []).length === 0);
+  // Dosya görüşme tutanağına (eski biçim) dosya eklenmez; o kayıt olduğu gibi kalır.
+  const acceptsCases = isDiscipline && meeting.minutes_type === "GENERAL";
 
   const run = async (action: () => Promise<CouncilMeeting | void>, success: string) => {
     setBusy(true);
@@ -251,9 +259,16 @@ export default function ToplantiDetay({ meetingId, onBack }: Props) {
             ))}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outlined" icon="picture_as_pdf" onClick={() => void download("minutes")}>
-            Karar defteri sayfası
-          </Button>
+          {/* Yalnız dosya görüşülen toplantıda genel sayfa boş çıkardı: tutanak dosya başına. */}
+          {!isCaseOnlySession(meeting) && (
+            <Button
+              variant="outlined"
+              icon="picture_as_pdf"
+              onClick={() => void download("minutes")}
+            >
+              Karar defteri sayfası
+            </Button>
+          )}
           {favorableCount > 0 && (
             <Button variant="outlined" icon="table_view" onClick={() => void download("chart")}>
               {isDiscipline ? "Karar çizelgesi (müdüre)" : "Teklif çizelgesi (kurula)"}
@@ -330,9 +345,15 @@ export default function ToplantiDetay({ meetingId, onBack }: Props) {
 
       {error && <ErrorBanner message={error} />}
 
+      {acceptsCases && (
+        <ToplantiDosyalari meeting={meeting} busy={busy} run={run} onError={setError} />
+      )}
+
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-title-medium text-on-surface">Gündem maddeleri ({items.length})</h3>
+          <h3 className="text-title-medium text-on-surface">
+            {acceptsCases ? "Onur belgesi teklifleri" : "Gündem maddeleri"} ({items.length})
+          </h3>
           {acceptsProposals && candidates === null && (
             <Button variant="text" icon="playlist_add" onClick={() => void openCandidates()}>
               Gündeme teklif ekle

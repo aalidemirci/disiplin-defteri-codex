@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.db.models import Q
 from rest_framework import serializers
 
 from apps.disiplin.models import (
@@ -16,6 +17,7 @@ from apps.disiplin.models import (
     CouncilAgendaItem,
     CouncilMeeting,
     CouncilMeetingAttendee,
+    DecisionApprovalStatus,
     DisciplineAppeal,
     DisciplineAttachment,
     DisciplineCase,
@@ -390,6 +392,18 @@ class MeetingSerializer(serializers.ModelSerializer[DisciplineMeeting]):
     decisions = serializers.SerializerMethodField()
     # K7 (15.11.2026): toplantı tarihi bugünden (yerel tarih) sonra — karar bağlanamaz.
     is_future = serializers.SerializerMethodField()
+    # Aşama 2 (23.12.2026): kaydın bağlı olduğu kurul oturumu (karar defteri). null = eski kayıt.
+    council_meeting_no = serializers.CharField(
+        source="council_meeting.meeting_no_display", read_only=True, default=None
+    )
+
+    has_minutes = serializers.SerializerMethodField()
+
+    def get_has_minutes(self, obj: DisciplineMeeting) -> bool:
+        """Bu toplantıda karar var mı — dosya tutanağı ancak o zaman basılır."""
+        return DisciplineDecision.objects.filter(
+            Q(meeting=obj) | (Q(first_meeting=obj) & ~Q(first_penalty_type=""))
+        ).exists()
 
     def get_is_future(self, obj: DisciplineMeeting) -> bool:
         from apps.disiplin.services.committee import meeting_is_future
@@ -432,8 +446,17 @@ class MeetingSerializer(serializers.ModelSerializer[DisciplineMeeting]):
             "quorum",
             "decisions",
             "is_future",
+            "council_meeting",
+            "council_meeting_no",
+            "has_minutes",
         ]
-        read_only_fields = ["attendees", "chair_absent", "acting_chair", "absent_chair_name"]
+        read_only_fields = [
+            "attendees",
+            "chair_absent",
+            "acting_chair",
+            "absent_chair_name",
+            "council_meeting",
+        ]
 
     def get_attendee_names(self, obj: DisciplineMeeting) -> list[str]:
         # Sonradan kuruldan çıkarılan üye de listelenir (yeter sayı `present` ile aynı küme).
@@ -855,11 +878,89 @@ class CouncilAgendaItemSerializer(serializers.ModelSerializer[CouncilAgendaItem]
         return labels.get(obj.outcome, obj.get_outcome_display())
 
 
+class SessionCaseSerializer(MeetingSerializer):
+    """Kurul oturumunun gündemindeki dosya (Aşama 2, 23.12.2026)."""
+
+    case_no = serializers.CharField(source="case.case_no", read_only=True)
+    case_closed = serializers.SerializerMethodField()
+    students = serializers.SerializerMethodField()
+    substitute_ids = serializers.SerializerMethodField()
+    excluded_names = serializers.SerializerMethodField()
+
+    class Meta(MeetingSerializer.Meta):
+        fields = [
+            *MeetingSerializer.Meta.fields,
+            "case",
+            "case_no",
+            "case_closed",
+            "students",
+            "substitute_ids",
+            "excluded_names",
+            "decision_basis",
+            "dissent_note",
+        ]
+
+    def get_case_closed(self, obj: DisciplineMeeting) -> bool:
+        return obj.case.closed_at is not None
+
+    def get_students(self, obj: DisciplineMeeting) -> list[dict[str, Any]]:
+        """Hakkında işlem yapılanlar ve bu dosyadaki karar durumları."""
+        decisions = {
+            d.student_id: d for d in DisciplineDecision.objects.filter(case_id=obj.case_id)
+        }
+
+        def state(student_id: int) -> str:
+            # HERE: bu toplantıda · OTHER: başka toplantıda · NONE: karar yok · RETURNED: md. 197
+            # ile kurula iade edildi, yeniden görüşülecek.
+            decision = decisions.get(student_id)
+            if decision is None:
+                return "NONE"
+            if decision.meeting_id == obj.pk:
+                return "HERE"
+            returned = DecisionApprovalStatus.RETURNED_TO_COMMITTEE
+            return "RETURNED" if decision.approval_status == returned else "OTHER"
+
+        return [
+            {
+                "id": link.student_id,
+                "name": link.student.full_name,
+                "decision": state(link.student_id),
+            }
+            for link in obj.case.case_students.select_related("student")
+        ]
+
+    def _split(self, obj: DisciplineMeeting) -> tuple[list[int], list[str]]:
+        from apps.disiplin.services.committee import meeting_attendees
+        from apps.disiplin.services.council_cases import (
+            absent_members,
+            case_only_substitutes,
+            session_members,
+        )
+
+        if obj.council_meeting is None:
+            return [], []
+        members = session_members(obj.council_meeting)
+        attending = meeting_attendees(obj)
+        return (
+            [m.pk for m in case_only_substitutes(attending, members)],
+            [m.member_name for m in absent_members(attending, members)],
+        )
+
+    def get_substitute_ids(self, obj: DisciplineMeeting) -> list[int]:
+        """Yalnız bu dosya için çağrılmış yedek üyeler (md. 191/2)."""
+        return self._split(obj)[0]
+
+    def get_excluded_names(self, obj: DisciplineMeeting) -> list[str]:
+        """Oturuma katılıp bu dosyada kurula katılamayan üyeler (md. 191/2)."""
+        return self._split(obj)[1]
+
+
 class CouncilMeetingSerializer(serializers.ModelSerializer[CouncilMeeting]):
     council_type_display = serializers.CharField(source="get_council_type_display", read_only=True)
     meeting_no_display = serializers.CharField(read_only=True)
     attendees = CouncilAttendeeSerializer(many=True, read_only=True)
     agenda_items = CouncilAgendaItemSerializer(many=True, read_only=True)
+    case_items = serializers.SerializerMethodField()
     quorum = serializers.SerializerMethodField()
     composition_warnings = serializers.SerializerMethodField()
     chair_warnings = serializers.SerializerMethodField()
@@ -897,6 +998,7 @@ class CouncilMeetingSerializer(serializers.ModelSerializer[CouncilMeeting]):
             "absent_chair_name",
             "attendees",
             "agenda_items",
+            "case_items",
             "quorum",
             "composition_warnings",
             "chair_warnings",
@@ -909,6 +1011,17 @@ class CouncilMeetingSerializer(serializers.ModelSerializer[CouncilMeeting]):
             "chair_absent",
             "absent_chair_name",
         ]
+
+    def get_case_items(self, obj: CouncilMeeting) -> list[dict[str, Any]]:
+        """Oturumda görüşülen disiplin dosyaları (Aşama 2) — eski kayıtta boş."""
+        from apps.disiplin.services.council_cases import linked_case_meetings
+
+        if obj.council_type != "DISCIPLINE":
+            return []
+        rows: list[dict[str, Any]] = [
+            dict(row) for row in SessionCaseSerializer(linked_case_meetings(obj), many=True).data
+        ]
+        return rows
 
     def get_quorum(self, obj: CouncilMeeting) -> dict[str, Any] | None:
         """Ödül ve Disiplin Kurulu yeter sayısı (md. 191/1); Onur Kurulunda None.
