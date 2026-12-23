@@ -405,6 +405,24 @@ Bunlar testlerle sabitlenmiş; birini bozan bir değişiklik **gerçek** kusurdu
   uyarı yok. İlk görüşmenin tutanağı `first_meeting` / `first_decision_date` ile karşılaştırılır.
   Vekâletsiz toplantıda başkan satırı KİŞİ olarak karşılaştırılmaz (o günkü başkan kayıtta
   tutulmaz; başkan değişince yanlış uyarı çıkardı) — yalnız "katıldı / katılmadı" durumu.
+- **Bir oturumda çok dosya (kurul işleyişi Aşama 2, kullanıcı kararı 23.12.2026):** kurul toplantısı
+  BİR KEZ kaydedilir (`CouncilMeeting`, T001…); görüşülen her dosya o oturuma bağlı bir
+  `DisciplineMeeting` satırıdır (`council_meeting`; `services/council_cases.py`). Karar, yeter sayı,
+  vekâlet, EK-1 heyeti yine `DisciplineMeeting`e dayanır. Dosyanın katılımı elle GİRİLMEZ, oturumdan
+  türetilir: oturuma katılan üyeler − o dosyada şikâyetçi / zarar gören / hakkında işlem yapılanlar
+  (md. 191/2) + yalnız o dosya için çağrılan yedekler; oturum düzeltilince dosyalara
+  yalnız FARK uygulanır (`sync_session`; üye satır numarasıyla değil kişi kimliğiyle eşleşir —
+  "bugünkü kuruldan yeniden türet"me: başkan / üyelik değişimi verilmiş kararın heyetini ve
+  vekâletini bozardı), hiçbir dosyanın yeter sayısı bozulamaz, tam sayısı aşılamaz. Yalnız bir dosyada engelli başkan o dosyada vekâletle
+  gösterilir, oturum vekâletsiz kalır. Karar verilmiş (md. 197 ilk görüşmesi dahil) dosyası olan
+  oturum silinemez, tarihi değişmez. Dosya ekranındaki "Toplantı kaydet" aynı günün oturumu varsa
+  dosyayı ONUN gündemine alır, yoksa oturumu da açar (`record_case_session`; aktif ders yılı
+  dışındaki tarihte oturumsuz kayıt). Tutanak DOSYA BAŞINA basılır
+  (`documents.render_case_session_minutes` — şablon değişmedi): yalnız o oturumda verilen kararlar,
+  o dosyaya katılanların imzası; başka dosyanın öğrencisi görünmez; oy hakkı olmayan davetliler
+  yalnız tek dosyalı oturumda basılır (çok dosyalıda kimin için çağrıldığı bilinmez). `council_meeting IS NULL` =
+  Aşama 2 öncesi kayıt: GEÇERLİDİR, dönüştürülmez; dosya görüşme tutanağı (CASE_REVIEW) yalnız böyle
+  kararı olan dosyada açılır (`selectors.case_needs_legacy_minutes`).
 - **Vekâlet kaydı (md. 188, 191/2 — S7, 14.11.2026):** kurul başkanı toplantıya katılmadıysa
   toplantı `chair_absent` ile kaydedilir ve kurula kurulun ASIL ÖĞRETMEN üyelerinden biri
   başkanlık eder (`services.committee.acting_chair_candidates`; yedek, veli ve öğrenci üye
@@ -592,7 +610,8 @@ Etki × yoğunluk sırasıyla:
   içindeki `hiddenimports`'u da güncelle (borç K7) — yoksa paket açılmaz, testler
   bunu yakalamaz.
 - **Migration:** `okul` 0008'de (ikisi de yalnız şema: 0007 toplu sınıf yükseltmenin
-  yapıldığı gün, 0008 biten ders yılının sınıf kayıtları), `disiplin` 0020'de (0020 veri göçü: kararları tamam olan
+  yapıldığı gün, 0008 biten ders yılının sınıf kayıtları), `disiplin` 0021'de (0021 yalnız şema: dosya
+  toplantısının kurul oturumu bağı, karar esası, karşı görüş; 0020 veri göçü: kararları tamam olan
   takılı dosyayı "Kurul kararı" aşamasına geçirir — yalnız düz alan; 0014 dosya numarası sayacı, 0015
   md. 197 özgün ceza + ilk iade tarihi, 0016 önceki cezalar derleme izi, 0017 toplantıda
   başkana vekâlet, 0018 açık kalemler: katılmayan başkanın adı, toplantı anındaki üye tam

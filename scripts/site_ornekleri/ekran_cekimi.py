@@ -81,7 +81,7 @@ def odk_toplanti(sayfa: Page, durum: dict[str, Any]) -> None:
     toplanti = durum["sahne"]["odk_toplantisi"]
     _git(sayfa, durum, f"/odul-disiplin-kurulu?sekme=toplantilar&toplanti={toplanti}")
     # Bilgi kartı ve sayfa başlığı geçilsin; toplantı başlığı üstte dursun.
-    _basa_kaydir(sayfa, sayfa.get_by_role("heading", name="Toplantı T001", exact=False))
+    _basa_kaydir(sayfa, sayfa.get_by_role("heading", name="— Toplantı T", exact=False))
 
 
 def onur_teklifler(sayfa: Page, durum: dict[str, Any]) -> None:

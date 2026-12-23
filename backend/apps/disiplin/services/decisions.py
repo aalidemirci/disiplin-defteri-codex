@@ -659,6 +659,25 @@ def _assert_restorable(decision: DisciplineDecision) -> None:
                 "toplantı başka bir tarihte yapıldıysa o toplantıyı kaydedip kararı yeniden "
                 "girin."
             )
+        if live.council_meeting_id is not None and live.meeting_date != decision.decision_date:
+            # Aşama 2: karar silindikten sonra kurul oturumunun tarihi düzeltilmiş. Karar
+            # tarihi = toplantı tarihi (S8); eski tarihli karar canlanmaz.
+            raise ValueError(
+                f"Kararın bağlı olduğu toplantının tarihi {live.meeting_date:%d.%m.%Y} olarak "
+                f"düzeltilmiş; {decision.decision_date:%d.%m.%Y} tarihli karar geri yüklenemez. "
+                "Kararı toplantıya bağlı olarak yeniden girin."
+            )
+    first = _live_meeting(decision.first_meeting_id)
+    if (
+        first is not None
+        and first.council_meeting_id is not None
+        and first.meeting_date != decision.first_decision_date
+    ):
+        raise ValueError(
+            f"Kararın ilk görüşüldüğü toplantının tarihi {first.meeting_date:%d.%m.%Y} olarak "
+            "düzeltilmiş; ilk karar tarihiyle uyuşmadığı için karar geri yüklenemez. Toplantı "
+            "tarihini eski hâline getirip geri yükleyin ya da kararı yeniden girin."
+        )
     if decision.decision_date < referred_on:
         # Karar silindikten sonra sevk geri alınıp yeniden yapılmış: karar artık yürürlükteki
         # sevkten ÖNCE (md. 163/2; `_assert_meeting_usable` ile aynı kural). Yalnız sevk tarihi

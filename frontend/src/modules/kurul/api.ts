@@ -13,7 +13,7 @@
 
 import { api } from "../../lib/api";
 import { unwrap, type Paginated } from "../../lib/pagination";
-import type { ActingChairOptions } from "../disiplin/api";
+import type { ActingChairOptions, DisciplineMeeting } from "../disiplin/api";
 import type { HonorCertificate } from "../odul/api";
 
 export type { ActingChairOptions, Paginated };
@@ -100,6 +100,64 @@ export interface CouncilMeeting {
   // K9 (15.11.2026): tutanağın tarihi / oy hakkı olan katılımcıları dosyadaki kararların
   // BAĞLI olduğu kurul toplantısıyla uyuşmuyorsa o uyarı da bu listededir.
   chair_warnings?: string[];
+  // Kurul işleyişi Aşama 2 (23.12.2026): oturumda görüşülen disiplin dosyaları. Eski kayıtta
+  // ve Onur Kurulunda boş.
+  case_items?: SessionCase[];
+}
+
+// Oturumun gündemindeki dosya: dosya toplantısı kaydı (karar, yeter sayı ve EK-1 heyeti buna
+// dayanır) + dosya künyesi. Katılım oturumdan türetilir.
+export interface SessionCase extends DisciplineMeeting {
+  case: number;
+  case_no: string;
+  case_closed: boolean;
+  // HERE: bu toplantıda karara bağlandı · OTHER: başka toplantıda · NONE: karar girilmedi ·
+  // RETURNED: md. 197 ile kurula iade edildi, yeniden görüşülecek.
+  students: { id: number; name: string; decision: "HERE" | "OTHER" | "NONE" | "RETURNED" }[];
+  // Yalnız bu dosya için çağrılmış yedek üyeler (kurul üyesi id'leri; md. 191/2).
+  substitute_ids: number[];
+  // Oturuma katılıp bu dosyada kurula katılamayan üyeler (md. 191/2).
+  excluded_names: string[];
+  decision_basis: DecisionBasis;
+  dissent_note: string;
+  // Bu toplantıda verilmiş karar var — dosya tutanağı ancak o zaman basılır.
+  has_minutes: boolean;
+}
+
+// Kurul gündemini bekleyen dosya: sevkli, açık, kararı eksik ya da md. 197 ile iade edilmiş.
+export interface AwaitingCase {
+  id: number;
+  case_no: string;
+  students: string[];
+  referred_on: string;
+  decision_deadline: string | null;
+  // Gündemine alındığı, kararı henüz girilmemiş toplantılar.
+  meetings: { id: number; meeting_no_display: string }[];
+}
+
+export interface CaseAttendeeRow {
+  member_id: number;
+  member_name: string;
+  title: string;
+  is_substitute: boolean;
+}
+
+// Dosya bu oturumda görüşülürse kimler katılmış sayılır (kayıttan önce gösterilir).
+export interface CaseAttendancePreview {
+  attending: CaseAttendeeRow[];
+  excluded: CaseAttendeeRow[];
+  chair_name: string;
+  chair_absent: boolean;
+  chair_conflicted: boolean;
+  acting_chair: number | null;
+  acting_chair_needed: boolean;
+  acting_chair_options: CaseAttendeeRow[];
+  substitutes: CaseAttendeeRow[];
+}
+
+export interface CaseAttendanceBody {
+  substitute_member_ids?: number[];
+  acting_chair_member_id?: number | null;
 }
 
 export type AgendaOutcome = "PENDING" | "FAVORABLE" | "UNFAVORABLE";
@@ -158,6 +216,26 @@ export function hasPendingItems(meeting: CouncilMeeting): boolean {
   return (meeting.agenda_items ?? []).some((item) => item.outcome === "PENDING");
 }
 
+/** Dosyada karara bağlanacak öğrenci var mı (kararsız ya da kurula iade edilmiş). */
+export function hasPendingStudent(item: SessionCase): boolean {
+  return item.students.some((s) => s.decision === "NONE" || s.decision === "RETURNED");
+}
+
+/** Gündemindeki bir dosyada kararı girilmemiş öğrenci var mı (Aşama 2). */
+export function hasPendingCases(meeting: CouncilMeeting): boolean {
+  return (meeting.case_items ?? []).some((item) => !item.case_closed && hasPendingStudent(item));
+}
+
+/** Toplantıda yalnız disiplin dosyası mı görüşüldü? Genel sayfa yerine dosya tutanakları alınır. */
+export function isCaseOnlySession(meeting: CouncilMeeting): boolean {
+  return (
+    (meeting.case_items ?? []).length > 0 &&
+    (meeting.agenda_items ?? []).length === 0 &&
+    !meeting.agenda.trim() &&
+    !meeting.decision_text.trim()
+  );
+}
+
 // Panel "Müdür onayı bekleyenler" kartı.
 export interface PrincipalPending {
   honor_certificates: {
@@ -212,6 +290,8 @@ export interface MeetingCreateBody {
   honor_certificate_ids?: number[];
   // VEKÂLET KAYDI (S7): başkan katılmadı (yalnız Ödül ve Disiplin Kurulu).
   chair_absent?: boolean;
+  // Toplantı açılırken gündeme alınacak disiplin dosyaları (Aşama 2).
+  case_ids?: number[];
 }
 
 // --- Ders yılları (okul modülü /school-years/ ucu) ---
@@ -325,6 +405,27 @@ export const kurulApi = {
 
   // Dosya görüşme tutanağına bağlanabilecek dosyalar (kurula sevkli + kararlı).
   caseOptions: () => api.get<{ cases: CaseOption[] }>(`${BASE}/case-options/`),
+
+  // --- Oturumda görüşülen disiplin dosyaları (Aşama 2) ---
+  awaitingCases: () => api.get<AwaitingCase[]>(`${BASE}/awaiting-cases/`),
+
+  casePreview: (meetingId: number, caseId: number) =>
+    api.get<CaseAttendancePreview>(`${BASE}/${meetingId}/case-preview/?case=${caseId}`),
+
+  addCase: (meetingId: number, body: { case: number } & CaseAttendanceBody) =>
+    api.post<CouncilMeeting>(`${BASE}/${meetingId}/cases/`, body),
+
+  updateCase: (
+    meetingId: number,
+    itemId: number,
+    body: CaseAttendanceBody & { decision_basis?: DecisionBasis; dissent_note?: string },
+  ) => api.patch<CouncilMeeting>(`${BASE}/${meetingId}/cases/${itemId}/`, body),
+
+  removeCase: (meetingId: number, itemId: number) =>
+    api.del<CouncilMeeting>(`${BASE}/${meetingId}/cases/${itemId}/`),
+
+  caseMinutes: (meetingId: number, itemId: number) =>
+    api.getBlob(`${BASE}/${meetingId}/cases/${itemId}/minutes/`),
 
   // Tutanak PDF (md. 206 imzalı) — blob.
   minutes: (id: number) => api.getBlob(`${BASE}/${id}/minutes/`),

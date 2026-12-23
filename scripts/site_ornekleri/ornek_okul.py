@@ -217,6 +217,7 @@ def _disiplin_dosyalari(o: OrnekOkul) -> None:
     # S8: karar yalnız kayıtlı toplantıya bağlı girilir — ÖNCE toplantı, SONRA karar;
     # karar tarihi toplantı tarihidir.
     from apps.disiplin.selectors import get_active_committee
+    from apps.disiplin.services import council_cases
     from apps.disiplin.services.decisions import update_decision_narrative
 
     uyeler = {m.member_name: m.pk for m in get_active_committee().members.all()}
@@ -226,7 +227,7 @@ def _disiplin_dosyalari(o: OrnekOkul) -> None:
         uyeler[s["Elif ÖRNEK"].full_name],
         uyeler["Veli ÜYE"],
     ]
-    toplanti = services.record_meeting(
+    toplanti = council_cases.record_case_session(
         kurul,
         meeting_date=date(2026, 9, 29),
         attendee_member_ids=katilanlar,
@@ -277,12 +278,13 @@ def _disiplin_dosyalari(o: OrnekOkul) -> None:
     services.notify_decision(karar, notified_on=date(2026, 10, 1), notification_method="Elden")
     o.karar["kinama"] = karar
     # İkinci öğrencinin kararı ayrı bir toplantıda verildi (S8: her karar bir toplantıya bağlı).
-    ikinci_toplanti = services.record_meeting(
+    ikinci_toplanti = council_cases.record_case_session(
         kurul,
         meeting_date=date(2026, 10, 2),
         attendee_member_ids=katilanlar,
         notes="Şikâyetçi üye yerine yedek üye katıldı (md. 191/2).",
     )
+    o.toplanti["odk"] = ikinci_toplanti.council_meeting
     o.karar["onay_bekleyen"] = services.record_decision(
         kurul,
         student_id=s["Burak MİSAL"].pk,
@@ -387,13 +389,11 @@ def _onur_sureci(o: OrnekOkul) -> None:
             services.decide_agenda_item(madde, outcome="FAVORABLE")
     o.toplanti["onur"] = onur
 
-    # Ödül ve Disiplin Kurulu toplantısı (md. 161/1): iki kabul, biri karar bekliyor.
-    odk = services.create_council_meeting(
-        school_year_id=o.yil.pk,
-        council_type="DISCIPLINE",
-        meeting_date=date(2026, 10, 2),
-        attendees=services.prefill_attendees("DISCIPLINE"),
-        agenda="Onur Kurulundan gelen onur belgesi önerilerinin görüşülmesi.",
+    # Ödül ve Disiplin Kurulu toplantısı (md. 161/1): iki kabul, biri karar bekliyor. Aynı
+    # oturumda bir disiplin dosyası da görüşüldü (kurul işleyişi Aşama 2, 23.12.2026).
+    odk = o.toplanti["odk"]
+    services.add_agenda_items(
+        odk,
         honor_certificate_ids=[
             teklifler["Ece ÖRNEK"].pk,
             teklifler["Selin TASLAK"].pk,
@@ -403,5 +403,4 @@ def _onur_sureci(o: OrnekOkul) -> None:
     for madde in odk.agenda_items.all():
         if madde.honor_certificate_id != teklifler["Ece ÖRNEK"].pk:
             services.decide_agenda_item(madde, outcome="FAVORABLE")
-    o.toplanti["odk"] = odk
     o.dosya["teklif_ali"] = teklifler["Ali ÖRNEK"]

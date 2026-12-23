@@ -236,7 +236,9 @@ class AgendaItemType(models.TextChoices):
     """Gündem maddesinin konusu — kurul kararının bağlandığı kayıt.
 
     Aşama 1 (04.10.2026): onur belgesi teklifi. Genel konular toplantının serbest
-    `agenda`/`decision_text` alanlarında kalır; disiplin dosyası Aşama 2'de eklenir.
+    `agenda`/`decision_text` alanlarında kalır. Aşama 2 (23.12.2026): disiplin dosyası
+    buraya DEĞİL, `DisciplineMeeting.council_meeting` bağıyla gündeme alınır (karar, yeter
+    sayı ve EK-1 heyeti dosya toplantısı kaydına dayanmayı sürdürür).
     """
 
     HONOR_PROPOSAL = "HONOR_PROPOSAL", "Onur belgesi teklifi"

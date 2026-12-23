@@ -27,7 +27,9 @@ import {
   COUNCIL_TYPE_TR,
   DECISION_BASIS_TR,
   MINUTES_TYPE_TR,
+  hasPendingCases,
   hasPendingItems,
+  isCaseOnlySession,
   kurulApi,
 } from "./api";
 import type { CouncilMeeting, CouncilType } from "./api";
@@ -97,7 +99,11 @@ export default function TutanakListesi({ councilType }: Props) {
   const onDelete = async (m: CouncilMeeting) => {
     const ok = await confirm({
       title: "Tutanağı sil",
-      message: `${COUNCIL_TYPE_TR[m.council_type]} — Toplantı ${m.meeting_no_display} tutanağı silinsin mi? (Geri alınabilir soft-delete)`,
+      message: `${COUNCIL_TYPE_TR[m.council_type]} — Toplantı ${m.meeting_no_display} tutanağı silinsin mi?${
+        (m.case_items ?? []).length > 0
+          ? ` Gündemindeki dosyaların (${(m.case_items ?? []).map((i) => i.case_no).join(", ")}) toplantı kaydı da silinir.`
+          : ""
+      } (Geri alınabilir soft-delete)`,
       confirmLabel: "Sil",
     });
     if (!ok) return;
@@ -138,9 +144,10 @@ export default function TutanakListesi({ councilType }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-3xl text-body-medium text-on-surface-variant">
           {isDiscipline
-            ? "Ödül ve Disiplin Kurulu (md. 185-191) karar defteri. Onur belgesi teklifleri " +
-              "toplantı ekranında madde madde karara bağlanır; dosya görüşme tutanağında " +
-              "seçilen dosyanın öğrenci bazlı resmî kararları tutanağa otomatik derlenir. " +
+            ? "Ödül ve Disiplin Kurulu (md. 185-191) karar defteri. Bir toplantıda birden çok " +
+              "disiplin dosyası ve onur belgesi teklifi görüşülebilir. Dosyaların kararları dosya " +
+              "ekranında girilir ve her dosyanın tutanağı ayrı alınır; onur belgesi teklifleri " +
+              "toplantı ekranında madde madde karara bağlanır. " +
               "Toplantılar T001, T002 biçiminde numaralanır."
             : "Onur Kurulu (md. 180-184) karar defteri (md. 184). Teklifler toplantı ekranında " +
               "madde madde karara bağlanır; tutanak gerekçeli kararlar + oy birliği/çoğunluğu " +
@@ -210,7 +217,9 @@ export default function TutanakListesi({ councilType }: Props) {
                   <td className="px-4 py-3 text-on-surface">{m.meeting_no_display}</td>
                   {isDiscipline && (
                     <td className="px-4 py-3 text-on-surface-variant">
-                      {MINUTES_TYPE_TR[m.minutes_type]}
+                      {(m.case_items ?? []).length > 0
+                        ? "Kurul toplantısı"
+                        : MINUTES_TYPE_TR[m.minutes_type]}
                     </td>
                   )}
                   {isDiscipline && (
@@ -222,6 +231,20 @@ export default function TutanakListesi({ councilType }: Props) {
                         >
                           {m.discipline_case_no}
                         </Link>
+                      ) : (m.case_items ?? []).length > 0 ? (
+                        <ul>
+                          {(m.case_items ?? []).map((item) => (
+                            <li key={item.id}>
+                              <Link
+                                to={`/disiplin/${item.case}`}
+                                className="text-primary underline-offset-2 hover:underline"
+                              >
+                                {item.case_no}
+                              </Link>
+                            </li>
+                          ))}
+                          {hasPendingCases(m) && <li className="text-tertiary">karar bekliyor</li>}
+                        </ul>
                       ) : (
                         <span className="text-on-surface-variant">—</span>
                       )}
@@ -259,13 +282,16 @@ export default function TutanakListesi({ councilType }: Props) {
                       <Button variant="text" icon="open_in_new" onClick={() => openMeeting(m.id)}>
                         Aç
                       </Button>
-                      <Button
-                        variant="text"
-                        icon="picture_as_pdf"
-                        onClick={() => void onDownload(m)}
-                      >
-                        Tutanak
-                      </Button>
+                      {/* Yalnız dosya görüşülen toplantının tutanağı dosya başınadır ("Aç"). */}
+                      {!isCaseOnlySession(m) && (
+                        <Button
+                          variant="text"
+                          icon="picture_as_pdf"
+                          onClick={() => void onDownload(m)}
+                        >
+                          Tutanak
+                        </Button>
+                      )}
                       <Button
                         variant="text"
                         icon="delete"

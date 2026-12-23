@@ -130,7 +130,10 @@ disiplin-defteri/
   ilişkin kurul kararı yalnız kurul toplantısının gündem maddesinde verilir
   (`CouncilAgendaItem`; karar tarihi = toplantı tarihi; ÖDK'da md. 191/1 yeter sayısı);
   olumsuz sonuç kurula göre ayrı durumdur (`HONOR_BOARD_DECLINED` / `COMMITTEE_REJECTED`).
-  Menü kurul bazlıdır (md. 176). Disiplin dosyasının kurul görüşmesi Aşama 2 (teknik borç M9).
+  Menü kurul bazlıdır (md. 176). **Aşama 2
+  (23.12.2026):** bir kurul oturumunda (`CouncilMeeting`) birden çok disiplin dosyası görüşülür;
+  dosya toplantısı (`DisciplineMeeting`) oturuma bağlanır, katılım oturumdan türetilir, tutanak
+  dosya başına basılır (`services/council_cases.py`).
 - **SQLite koşullu UniqueConstraint: DESTEKLENİR** (SQLite 3.8+ partial index; Django kısıtı yalnız
   MySQL/Oracle). Projedeki 6+ canlı-unique aynen çalışır; F2'de IntegrityError regresyon testi yazılır.
   `select_for_update` SQLite'ta no-op — tek yazar olduğundan kabul, yorumla belgelenir.

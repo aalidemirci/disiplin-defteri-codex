@@ -46,6 +46,11 @@ const dapi = vi.hoisted(() => ({
 // verisinin tazelendiğini (§7.5) bununla doğrularız.
 const bolum = vi.hoisted(() => ({ decisionsMounted: vi.fn() }));
 
+const kapi = vi.hoisted(() => ({
+  listMeetings: vi.fn((): Promise<unknown[]> => Promise.resolve([])),
+  casePreview: vi.fn(),
+  caseMinutes: vi.fn(),
+}));
 const slookup = vi.hoisted(() => ({ search: vi.fn() }));
 const oapi = vi.hoisted(() => ({
   listClassResponsibilities: vi.fn(() => Promise.resolve([] as Array<Record<string, unknown>>)),
@@ -65,6 +70,11 @@ vi.mock("./api", async (importOriginal) => {
 });
 
 vi.mock("../okul/api", () => ({ okulApi: oapi }));
+
+vi.mock("../kurul/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../kurul/api")>();
+  return { ...actual, kurulApi: kapi };
+});
 
 vi.mock("./DecisionsSection", async () => {
   const { useEffect } = await import("react");
@@ -723,6 +733,49 @@ describe("DisiplinDetayPage — toplantıda başkan vekâleti (S7)", () => {
     const body = dapi.recordMeeting.mock.calls[0][1] as Record<string, unknown>;
     expect(body).not.toHaveProperty("chair_absent");
     expect(body).not.toHaveProperty("acting_chair_member_id");
+  });
+
+  // Aşama 2 (23.12.2026) — tek kayıt, iki kapı.
+  it("o gün kurul toplantısı varsa ikinci kayıt açılmaz, dosya onun gündemine alınır", async () => {
+    const user = userEvent.setup();
+    dapi.getActingChairOptions.mockResolvedValue(SECENEKLER);
+    kapi.listMeetings.mockResolvedValue([
+      {
+        id: 77,
+        meeting_no_display: "T007",
+        meeting_date: "2026-05-22",
+        minutes_type: "GENERAL",
+        case_items: [],
+      },
+    ]);
+    kapi.casePreview.mockResolvedValue({
+      attending: [{ member_id: 12, member_name: "Ilgaz Şahin", title: "", is_substitute: false }],
+      excluded: [{ member_id: 11, member_name: "İpek Öğretmen", title: "", is_substitute: false }],
+      chair_name: "Ayşe Başkan",
+      chair_absent: false,
+      chair_conflicted: false,
+      acting_chair: null,
+      acting_chair_needed: false,
+      acting_chair_options: [],
+      substitutes: [{ member_id: 13, member_name: "Işık Yedek", title: "", is_substitute: true }],
+    });
+    const dialog = await dialogAc(user);
+    fireEvent.change(within(dialog).getByLabelText(/Toplantı tarihi/), {
+      target: { value: "2026-05-22" },
+    });
+
+    expect(await within(dialog).findByText(/T007/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/Katılan üyeler/)).toBeNull();
+    expect(await within(dialog).findByText(/md\. 191\/2\): İpek Öğretmen/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("checkbox", { name: /Işık Yedek/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Gündeme al" }));
+    await waitFor(() =>
+      expect(dapi.recordMeeting).toHaveBeenCalledWith(
+        5,
+        expect.objectContaining({ council_meeting: 77, substitute_member_ids: [13] }),
+      ),
+    );
+    kapi.listMeetings.mockResolvedValue([]);
   });
 
   // K4 (14.11.2026): eski kayıtta boş hane kalır + kalıcı uyarı (sunucudan gelen alan).

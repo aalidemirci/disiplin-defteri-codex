@@ -207,6 +207,61 @@ def get_council_meeting(meeting_id: int) -> CouncilMeeting | None:
     )
 
 
+def case_needs_legacy_minutes(case: DisciplineCase) -> bool:
+    """Dosyanın, karar defterindeki bir oturuma BAĞLI OLMAYAN canlı kararı var mı? (Aşama 2)
+
+    Oturuma bağlı kararın tutanağı oturumdan basılır; ayrı dosya görüşme tutanağı (CASE_REVIEW)
+    yalnız Aşama 2 öncesinden kalan (oturumsuz ya da toplantısız) kararlar için açılır.
+    """
+    return bool(
+        DisciplineDecision.objects.filter(case=case, meeting__council_meeting__isnull=True).exists()
+    )
+
+
+def cases_awaiting_committee() -> list[tuple[DisciplineCase, date]]:
+    """Kurul gündemini bekleyen dosyalar (+ sevk tarihi): sevkli, açık, karar bekleyen.
+
+    Karar bekleyen: hakkında işlem yapılan bir öğrencinin canlı kararı yok ya da karar md. 197
+    ile kurula iade edilmiş (yeniden görüşülecek). Karar süresi (md. 192/3: 10 iş günü)
+    işlediği için en eski sevk önce gelir.
+    """
+    from apps.disiplin.models import CaseStage, DecisionApprovalStatus
+    from apps.disiplin.selectors.precautions import committee_referred_on
+
+    waiting: list[tuple[DisciplineCase, date]] = []
+    candidates = (
+        DisciplineCase.objects.filter(events__stage=CaseStage.DECIDED, closed_at__isnull=True)
+        .distinct()
+        .prefetch_related("case_students__student", "decisions")
+    )
+    for case in candidates:
+        referred_on = committee_referred_on(case)
+        if referred_on is None:
+            continue
+        decisions = list(case.decisions.all())
+        decided = {d.student_id for d in decisions}
+        missing = any(link.student_id not in decided for link in case.case_students.all())
+        returned = any(
+            d.approval_status == DecisionApprovalStatus.RETURNED_TO_COMMITTEE for d in decisions
+        )
+        if missing or returned:
+            waiting.append((case, referred_on))
+    waiting.sort(key=lambda row: (row[1], row[0].case_no))
+    return waiting
+
+
+def upcoming_sessions_for_case(case: DisciplineCase) -> list[CouncilMeeting]:
+    """Dosyanın gündemine alındığı, tarihi geçmemiş ya da kararı girilmemiş oturumlar."""
+    decided = DisciplineDecision.objects.filter(meeting=OuterRef("pk"))
+    rows = (
+        DisciplineMeeting.objects.filter(case=case, council_meeting__isnull=False)
+        .filter(~Exists(decided))
+        .select_related("council_meeting")
+        .order_by("meeting_date", "id")
+    )
+    return [m.council_meeting for m in rows if m.council_meeting is not None]
+
+
 def committee_cases_for_minutes() -> QuerySet[DisciplineCase]:
     """Dosya görüşme tutanağına bağlanabilecek dosyalar.
 
@@ -225,7 +280,11 @@ def committee_cases_for_minutes() -> QuerySet[DisciplineCase]:
         .prefetch_related("case_students__student", "decisions")
         .order_by("-case_no")
     )
-    referred_ids = [c.pk for c in candidates if committee_referred_on(c) is not None]
+    referred_ids = [
+        c.pk
+        for c in candidates
+        if committee_referred_on(c) is not None and case_needs_legacy_minutes(c)
+    ]
     return (
         DisciplineCase.objects.filter(pk__in=referred_ids)
         .prefetch_related("case_students__student", "decisions")

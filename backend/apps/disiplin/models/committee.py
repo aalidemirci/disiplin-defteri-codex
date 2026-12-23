@@ -160,6 +160,13 @@ class DisciplineCommitteeMember(BaseModel):
                 )
 
 
+class CaseDecisionBasis(models.TextChoices):
+    """Dosya kararının alınış esası (md. 191/1 oy çoğunluğu; md. 196/2 karşı görüş)."""
+
+    UNANIMITY = "UNANIMITY", "Oy birliği"
+    MAJORITY = "MAJORITY", "Oy çoğunluğu"
+
+
 class DisciplineMeeting(BaseModel):
     """Bir disiplin dosyası için kurul toplantısı — katılanlar kurul üyelerinden seçilir.
 
@@ -172,6 +179,12 @@ class DisciplineMeeting(BaseModel):
     başkan kurula katılamaz), `acting_chair` kurula başkanlık eden öğretmen üyeyi tutar
     (md. 188: "Başkan bulunmadığında müdürün görevlendireceği öğretmen üyelerden biri kurula
     başkanlık eder"). Varsayılan: başkan katıldı / vekil yok — eski kayıtlar böyle okunur.
+
+    KURUL OTURUMU (kullanıcı kararı, 23.12.2026 — kurul işleyişi Aşama 2): `council_meeting`
+    doluysa bu kayıt, o kurul toplantısının (karar defteri, T001…) gündemindeki DOSYA
+    maddesidir; bir oturumda birden çok dosya görüşülebilir. Katılanlar oturumun katılımcı
+    listesinden türetilir ama DOSYA BAŞINA tutulur: şikâyetçi / zarar gören üye yalnız kendi
+    dosyasında kurula katılamaz (md. 191/2). Boş = Aşama 2 öncesi kayıt; dönüştürülmez.
     """
 
     case = models.ForeignKey(
@@ -230,6 +243,28 @@ class DisciplineMeeting(BaseModel):
         blank=True,
         help_text="Toplantı kaydedilirken kurulun üye tam sayısı (başkan + asıl üyeler, md. 191/1).",
     )
+    council_meeting = models.ForeignKey(
+        "disiplin.CouncilMeeting",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="case_meetings",
+        verbose_name="kurul oturumu",
+        help_text="Dosyanın görüşüldüğü kurul toplantısı (karar defteri). Boş = eski kayıt.",
+    )
+    # Dosya tutanağı oturumdan basılır: karar esası ve karşı görüş dosya başınadır (md. 196/2).
+    decision_basis = models.CharField(
+        "karar esası",
+        max_length=10,
+        choices=CaseDecisionBasis.choices,
+        default=CaseDecisionBasis.UNANIMITY,
+    )
+    dissent_note = models.TextField(
+        "karşı görüş",
+        blank=True,
+        default="",
+        help_text="Karara katılmayan üyenin adı ve gerekçesi (md. 196/2).",
+    )
 
     class Meta:
         verbose_name = "disiplin kurulu toplantısı"
@@ -237,6 +272,14 @@ class DisciplineMeeting(BaseModel):
         ordering = ["-meeting_date", "-created_at"]
         indexes = [
             models.Index(fields=["case"], name="disc_meeting_case_idx"),
+        ]
+        constraints = [
+            # Bir dosya aynı kurul oturumunun gündemine bir kez alınır.
+            models.UniqueConstraint(
+                fields=["council_meeting", "case"],
+                condition=models.Q(deleted_at__isnull=True, council_meeting__isnull=False),
+                name="uq_disc_meeting_session_case_alive",
+            ),
         ]
 
     def __str__(self) -> str:

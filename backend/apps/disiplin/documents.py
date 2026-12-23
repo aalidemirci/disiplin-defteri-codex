@@ -2533,8 +2533,14 @@ def _council_minutes_context(meeting: Any) -> dict[str, Any]:
         # etiketiyle basıyordu. Karar defterinde (md. 196/1) kararlar KARAR NUMARASI
         # sırasıyla dizilir ve uzaklaştırmada kaç gün verildiği de yazılır (md. 164/2:
         # 1-5 gün) — "… — 3 gün". Dosya görüşmesi olmayan tutanak etkilenmez.
+        # Aşama 2 (23.12.2026): kurul oturumundan basılan dosya tutanağı yalnız O oturumda
+        # verilen kararları taşır (`_CaseSessionView.session_decisions`); eski dosya görüşme
+        # tutanağı eskisi gibi dosyanın bütün kararlarını basar.
+        session_decisions = getattr(meeting, "session_decisions", None)
         decisions = sorted(
-            selectors.decisions_for_case(case).select_related("student"),
+            selectors.decisions_for_case(case).select_related("student")
+            if session_decisions is None
+            else session_decisions,
             key=lambda d: _decision_no_sort_key(d.decision_no),
         )
         case_year = selectors.case_school_year(case)
@@ -2682,6 +2688,172 @@ def _council_agenda_rows(meeting: Any) -> list[dict[str, Any]]:
             }
         )
     return rows
+
+
+class _Rows:
+    """Şablon bağlamının beklediği `.all()` arayüzünü taşıyan hazır liste."""
+
+    def __init__(self, rows: list[Any]) -> None:
+        self._rows = rows
+
+    def all(self) -> list[Any]:
+        return self._rows
+
+
+class _SessionAttendee:
+    """Dosya tutanağının katılımcı satırı (oturum satırıyla aynı alanlar)."""
+
+    attendee_role = "VOTING_MEMBER"
+    dissent_note = ""
+
+    def __init__(
+        self, *, person_name: str, title: str, is_chair: bool, member_user_id: int | None
+    ) -> None:
+        self.person_name = person_name
+        self.title = title
+        self.is_chair = is_chair
+        self.member_user_id = member_user_id
+
+
+class _CaseSessionView:
+    """Kurul oturumunu TEK DOSYANIN tutanağı olarak sunan salt-okunur vekil (Aşama 2).
+
+    Kullanıcı kararı, 23.12.2026: bir oturumda birden çok dosya görüşülse de tutanak DOSYA
+    BAŞINA ayrı basılır — imzalayanlar o dosyaya katılanlardır (md. 191/2: şikâyetçi / zarar
+    gören üye yalnız kendi dosyasında kurula katılamaz) ve bir öğrencinin evrakında başka
+    dosyanın öğrencisi görünmez. Toplantı numarası ve tarihi oturumundur. Şablon DEĞİŞMEDİ:
+    eski dosya görüşme tutanağının alanları doldurulur.
+    """
+
+    minutes_type = "CASE_REVIEW"
+    notes = ""
+
+    def __init__(self, case_meeting: Any) -> None:
+        self._session = case_meeting.council_meeting
+        self.discipline_case = case_meeting.case
+        self.chair_absent = case_meeting.chair_absent
+        self.absent_chair_name = case_meeting.absent_chair_name
+        self.decision_basis = case_meeting.decision_basis
+        self.agenda = f"{case_meeting.case.case_no} sayılı disiplin dosyasının görüşülmesi"
+        self.decision_text = (
+            "Dosya görüşülmüş; öğrenci bazlı kararlar yukarıdaki çizelgede gösterilmiştir."
+        )
+        self.agenda_items = _Rows([])
+        self.attendees = _Rows(_session_attendees(case_meeting))
+        self.session_decisions = _session_decisions(case_meeting)
+        self._basis_display = case_meeting.get_decision_basis_display()
+
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return getattr(self.__dict__["_session"], name)
+
+    def get_decision_basis_display(self) -> str:
+        return str(self._basis_display)
+
+
+def _session_attendees(case_meeting: Any) -> list[Any]:
+    """Dosyaya katılanlar: başkan (katıldıysa oturum satırı), üyeler, oturumun davetlileri."""
+    from apps.disiplin.services.committee import meeting_attendees
+    from apps.disiplin.services.council import _roster_index
+
+    session_rows = list(case_meeting.council_meeting.attendees.all())
+    index = [
+        (row.member_user_id, row.member_student_id, _council_name_key(row.person_name))
+        for row in session_rows
+    ]
+    rows: list[Any] = []
+    if not case_meeting.chair_absent:
+        rows += [row for row in session_rows if row.is_chair]
+    for member in meeting_attendees(case_meeting):
+        found = _roster_index(
+            index,
+            user_id=member.member_user_id,
+            student_id=member.member_student_id,
+            name=member.member_name,
+        )
+        title = session_rows[found].title if found is not None else ""
+        if not title:
+            title = member.title or member.get_member_type_display()
+            if member.is_substitute:
+                title = f"{title} (Yedek Üye)"
+        rows.append(
+            _SessionAttendee(
+                person_name=member.member_name,
+                title=title,
+                is_chair=case_meeting.chair_absent and member.pk == case_meeting.acting_chair_id,
+                member_user_id=member.member_user_id,
+            )
+        )
+    # Davetli (veli, rehber öğretmen…) belli bir dosya için çağrılmış olabilir ve oturum kaydı
+    # hangisi olduğunu bilmez. Birden çok dosyalı oturumda bir dosyanın davetlisi ötekinin
+    # evrakına BASILMAZ (gizlilik); toplantı ekranı bunu söyler.
+    if case_meeting.council_meeting.case_meetings.count() == 1:
+        rows += [row for row in session_rows if row.attendee_role == "NON_VOTING_INVITEE"]
+    return rows
+
+
+def _council_name_key(name: object) -> str:
+    from apps.disiplin.services.council import _name_key
+
+    return _name_key(name)
+
+
+def _session_decisions(case_meeting: Any) -> list[Any]:
+    """Dosya hakkında BU oturumda verilen kararlar.
+
+    md. 197: kararı sonraki toplantıya taşınmış ilk görüşmede (K10) kararın ilk sayısı, tarihi
+    ve cezası basılır; ilk gerekçe saklanmadığı için gerekçe satırı basılmaz (uydurulmaz).
+    """
+    decisions: list[Any] = list(
+        case_meeting.case.decisions.filter(meeting=case_meeting).select_related("student")
+    )
+    for moved in (
+        case_meeting.case.decisions.filter(first_meeting=case_meeting)
+        .exclude(meeting=case_meeting)
+        .exclude(first_penalty_type="")
+        .select_related("student")
+    ):
+        decisions.append(
+            _DecisionView(
+                moved,
+                decision_no=moved.first_decision_no,
+                decision_date=moved.first_decision_date,
+                penalty_type=moved.first_penalty_type,
+                suspension_days=moved.first_suspension_days,
+                statute_ref=moved.first_statute_ref,
+                penalty_detail="",
+                # İlk karar kurulun kendi cezasıdır; sonraki üst kurul değişikliği ona ait değil.
+                board_penalty_type=moved.first_penalty_type,
+                board_suspension_days=moved.first_suspension_days,
+            )
+        )
+    return decisions
+
+
+def case_session_minutes_context(case_meeting: Any) -> dict[str, Any]:
+    """Oturumdaki tek dosyanın tutanak bağlamı (karar defteri şablonu, md. 196/1)."""
+    view = _CaseSessionView(case_meeting)
+    if not view.session_decisions:
+        raise ValueError(
+            "Bu toplantıda dosya hakkında kayıtlı karar yok; tutanak karar girildikten sonra "
+            "alınır (dosya → Kurul & Karar)."
+        )
+    context = _council_minutes_context(view)
+    note = (case_meeting.dissent_note or "").strip()
+    if note:
+        context["dissenters"] = [{"person_name": "Karşı görüş", "dissent_note": note}]
+    else:
+        context["dissenters"] = []
+    return context
+
+
+def render_case_session_minutes(case_meeting: Any) -> bytes:
+    """Oturumda görüşülen TEK dosyanın karar defteri tutanağı (kullanıcı kararı, 23.12.2026)."""
+    pdf_bytes, _ = render_signed_paged(
+        COUNCIL_MEETING_MINUTES_TEMPLATE, case_session_minutes_context(case_meeting)
+    )
+    return pdf_bytes
 
 
 def render_council_meeting_minutes(meeting: Any) -> bytes:
