@@ -624,6 +624,7 @@ def test_ceza_tebligi_degismemis_kararda_not_yok(ctx: dict[str, Any]) -> None:
         penalty_type=PenaltyType.REPRIMAND,
         decision_date=date(2026, 5, 22),
     )
+    decision = approve(decision)
     _generate(case, DocumentType.PENALTY_NOTICE, student_id=student.pk)
     assert ctx["decision"] == decision
     assert ctx["penalty_change_note"] == ""

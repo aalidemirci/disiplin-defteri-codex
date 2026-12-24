@@ -912,7 +912,7 @@ class DisciplineCaseViewSet(viewsets.GenericViewSet[DisciplineCase]):
             )
         from io import BytesIO
 
-        filename = f"{case.case_no}-{data.get('document_type', 'belge')}.pdf"
+        filename = record.stored_filename if record is not None else f"{case.case_no}-belge.pdf"
         response = FileResponse(
             BytesIO(pdf_bytes), filename=filename, content_type="application/pdf"
         )

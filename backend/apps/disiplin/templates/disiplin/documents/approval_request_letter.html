@@ -32,10 +32,13 @@ muhatap satırı ilçe adı kayıtlıysa Türkçe büyük harfle dolar (`distric
 <p class="para">
   Okulumuz {{ student.class_label }} sınıfı {{ student.student_number }} numaralı öğrencisi
   <strong>{{ student.full_name }}</strong> hakkında,
-  <em>{{ decision.penalty_detail|default:'……………………………………' }}</em>
+  {% if penalty_detail_sentence %}aşağıda gerekçesi yazılı davranışı{% else %}<em>{{ decision.penalty_detail|default:'……………………………………' }}</em>{% endif %}
   nedeniyle Okul Öğrenci Ödül ve Disiplin Kurulunca İlgi karar ile
   "<strong>{{ decision.get_penalty_type_display }}</strong>" cezası ({{ statute_label }}) verilmiştir.
 </p>
+{% if penalty_detail_sentence %}
+<p class="para"><strong>Gerekçe:</strong> <em>{{ penalty_detail_sentence|linebreaksbr }}</em></p>
+{% endif %}
 
 <p class="para">
   Söz konusu ceza, Yönetmeliğin 169. maddesinin 2. fıkrasının

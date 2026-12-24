@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from desktop import window as window_module
 from desktop.errors import WebViewUnavailableError
 from desktop.window import (
     WINDOW_TITLE,
@@ -14,6 +16,7 @@ from desktop.window import (
     gui_backend_for,
     open_window,
     require_window_runtime,
+    run_on_window_thread,
     set_windows_titlebar_theme,
     set_windows_window_icon,
     webview2_installed,
@@ -248,3 +251,73 @@ def test_pywebview_kurulu_degilse_turkce_hata(tmp_path: Path) -> None:
         )
 
     assert "pencere" in str(hata.value).lower()
+
+
+def test_pencere_gorunumu_kopru_is_parcaciginda_degil_pencerede_uygulanir(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """24.12.2026 saha denemesi: simge köprü iş parçacığından atanınca açılış donuyordu."""
+    sira: list[str] = []
+    kuyruk: list[Callable[[], None]] = []
+
+    def _simge(*_a: Any, **_k: Any) -> bool:
+        sira.append("simge")
+        return True
+
+    def _tema(_w: Any, dark: bool, **_k: Any) -> bool:
+        sira.append(f"tema:{dark}")
+        return True
+
+    monkeypatch.setattr(window_module, "_winforms_action", lambda is_: is_)
+    monkeypatch.setattr(
+        window_module,
+        "set_windows_window_icon",
+        _simge,
+    )
+    monkeypatch.setattr(
+        window_module,
+        "set_windows_titlebar_theme",
+        _tema,
+    )
+
+    class _Native:
+        def BeginInvoke(self, is_: Callable[[], None]) -> None:
+            kuyruk.append(is_)
+
+    api = TitleBarApi(platform="win32")
+    api.bind_window(type("Pencere", (), {"native": _Native()})())
+
+    assert api.set_titlebar_theme(True) is True
+    assert sira == []  # çağıran iş parçacığında hiçbir şey uygulanmadı
+
+    kuyruk.pop()()
+    assert sira == ["simge", "tema:True"]
+
+    api.set_titlebar_theme(False)
+    kuyruk.pop()()
+    assert sira == ["simge", "tema:True", "tema:False"]  # simge bir kez atanır
+
+
+def test_pencere_isindeki_hata_olay_dongusune_sizmaz() -> None:
+    kuyruk: list[Callable[[], None]] = []
+
+    class _Native:
+        def BeginInvoke(self, is_: Callable[[], None]) -> None:
+            kuyruk.append(is_)
+
+    def bozuk() -> None:
+        raise RuntimeError("simge okunamadı")
+
+    pencere = type("Pencere", (), {"native": _Native()})()
+    assert run_on_window_thread(pencere, bozuk, wrap=lambda is_: is_) is True
+    kuyruk.pop()()
+
+
+def test_kapanan_pencere_isi_reddederse_sessizce_vazgecilir() -> None:
+    class _Native:
+        def BeginInvoke(self, _is: Callable[[], None]) -> None:
+            raise RuntimeError("pencere tutamacı yok")
+
+    pencere = type("Pencere", (), {"native": _Native()})()
+    assert run_on_window_thread(pencere, lambda: None, wrap=lambda is_: is_) is False
+    assert run_on_window_thread(object(), lambda: None) is False

@@ -243,7 +243,7 @@ function CloseCaseForm({
         <div className="flex items-start gap-2 rounded-shape-sm bg-tertiary-container px-4 py-3 text-body-small text-on-tertiary-container">
           <Icon name="schedule" size="base" />
           <span>
-            Dosya henüz kapatılamaz;{" "}
+            Dosya henüz kapatılamaz:{" "}
             {eligibleReason?.replace(/\.$/, "") ||
               "karar(lar) için kapanış koşulları oluşmadı (onay / tebliğ / itiraz)"}
             {eligibleOn ? ` — en erken ${formatDate(eligibleOn)}` : ""}.

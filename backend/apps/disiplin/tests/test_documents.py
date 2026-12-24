@@ -122,9 +122,10 @@ def test_veli_tebligi_guardian_alanlarindan() -> None:
     student.guardian_name = "AYŞE YILMAZ"
     student.guardian_kinship = "ANNE"
     student.save(update_fields=["guardian_name", "guardian_kinship"])
-    decide(
+    decision = decide(
         case, student_id=sid, penalty_type=PenaltyType.REPRIMAND, decision_date=date(2026, 5, 22)
     )
+    approve(decision)
     pdf_bytes, _record = doc_engine.generate_document(
         case,
         document_type=DocumentType.PENALTY_NOTICE,
@@ -328,7 +329,10 @@ def test_documents_generate_api_pdf_ve_kutuk(client: APIClient) -> None:
     assert body.startswith(b"%PDF")
     record = GeneratedDocument.objects.get(case=case)
     assert record.stored_pdf_size == len(body)
-    assert record.stored_filename == f"{case.case_no}-{DocumentType.COMMITTEE_DECISION}.pdf"
+    assert (
+        record.stored_filename
+        == f"{case.case_no}-ek-1-okul-ogrenci-odul-ve-disiplin-kurulu-karari.pdf"
+    )
 
     archived = client.get(f"/api/v1/discipline/cases/{case.pk}/documents/{record.pk}/download/")
     assert archived.status_code == 200

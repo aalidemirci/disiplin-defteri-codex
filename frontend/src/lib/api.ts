@@ -95,7 +95,10 @@ async function requestBlob(
     }
     throw new ApiError(resp.status, code, message, fields);
   }
-  return resp.blob();
+  const blob = await resp.blob();
+  // Sunucunun verdiği ad (dosya no + Türkçe belge adı) `File` olarak taşınır.
+  const name = /filename="([^"]+)"/.exec(resp.headers.get("Content-Disposition") ?? "")?.[1];
+  return name ? new File([blob], name, { type: blob.type }) : blob;
 }
 
 export const api = {

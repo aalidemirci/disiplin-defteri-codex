@@ -198,7 +198,7 @@ export default function DisciplineCaseCreateForm({ onCancel, onCreated }: Props)
             placeholder="Personel adı…"
             emptyText="Personel bulunamadı."
             error={errors.petitioner_user_id ?? errors.petitioner_name}
-            helperText="Sistemde kayıtlı personel arasından seçin (autocomplete)."
+            helperText="Sistemde kayıtlı personel arasından seçin."
           />
         )}
         {petitionerRole === "OGRENCI" && (
@@ -215,7 +215,7 @@ export default function DisciplineCaseCreateForm({ onCancel, onCreated }: Props)
             placeholder="Öğrenci adı veya numarası…"
             emptyText="Öğrenci bulunamadı."
             error={errors.petitioner_student_id ?? errors.petitioner_name}
-            helperText="Sistemde kayıtlı öğrenciler arasından seçin (autocomplete)."
+            helperText="Sistemde kayıtlı öğrenciler arasından seçin."
           />
         )}
         {(petitionerRole === "VELI" ||

@@ -801,6 +801,8 @@ describe("DecisionsSection — onay durumu", () => {
     const user = userEvent.setup();
     renderSection();
 
+    // İkinci görüşmenin yolu kartta yazar ("Düzenle" bu durumda sunulmaz).
+    expect(await screen.findByText(/Kurul yeniden görüşünce:/)).toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: "Onay durumu" }));
     // Seçenekler PENDING/APPROVED ile süzülü; RETURNED listede yok → "Seçiniz…" görünmeli.
     const select = screen.getByLabelText("Onay durumu");

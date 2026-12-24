@@ -43,11 +43,14 @@ c) MEB Ortaöğretim Kurumları Yönetmeliği Madde 169</td>
 <p class="para">
   Okulumuz {{ student.class_label }} öğrencisi {{ student.student_number }} numaralı
   <strong>{{ student.full_name }}</strong> hakkında,
-  <em>{{ decision.penalty_detail|default:'……………………………………' }}</em>
+  {% if penalty_detail_sentence %}aşağıda gerekçesi yazılı davranışı{% else %}<em>{{ decision.penalty_detail|default:'……………………………………' }}</em>{% endif %}
   nedeniyle İlgi (a) karar ile
   "{% if decision %}{{ decision.get_penalty_type_display }}{% else %}…………………{% endif %}"
   cezası verilmiş ve söz konusu karar {{ approval_phrase }}.
 </p>
+{% if penalty_detail_sentence %}
+<p class="para"><strong>Gerekçe:</strong> <em>{{ penalty_detail_sentence|linebreaksbr }}</em></p>
+{% endif %}
 {% if penalty_change_note %}
 <p class="para">{{ penalty_change_note }}</p>
 {% endif %}

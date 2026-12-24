@@ -54,6 +54,7 @@ from apps.disiplin.tests.factories import (
     PersonnelFactory,
     SchoolYearFactory,
     StudentFactory,
+    approve,
     council_meeting,
     legacy_decision,
 )
@@ -1572,6 +1573,7 @@ def test_izinli_baskan_gercek_uretim_sayfa_sayisi_degismez(kurul: _Kurul) -> Non
                 assert "md. 188" not in text, document_type
         if key == "acting":
             # Ceza tebliği (Form-14): tebliğ eden müdür yardımcısı — asıl başkan basılır.
+            approve(case.decisions.get())
             pdf, _doc = doc_engine.generate_document(
                 case,
                 document_type="PENALTY_NOTICE",

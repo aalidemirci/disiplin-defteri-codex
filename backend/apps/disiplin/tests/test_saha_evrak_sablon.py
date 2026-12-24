@@ -510,12 +510,13 @@ def test_form17_olay_tarihi_kayittan_basilir(incident: date | None, expected: st
 def test_cezasiz_kararin_veli_tebliginde_serh_ceza_demez() -> None:
     student = StudentFactory()
     case = _case(student)
-    decide(
+    decision = decide(
         case,
         student_id=student.pk,
         penalty_type=PenaltyType.NO_PENALTY,
         decision_date=date(2026, 5, 22),
     )
+    approve(decision)
     text = _pdf_text(
         _pdf(case, DocumentType.PENALTY_NOTICE, student_id=student.pk, recipient="parent")
     )

@@ -94,6 +94,10 @@
    (Form-15) ve `council_meeting_minutes` bir sayfaya sığmazsa sıkı düzen (`compact`) denenir;
    o da sayfa kazandırmazsa imzalar metinden koparılmaz (`documents.render_signed_paged`).
    Tek sayfaya sığan belgede çıktı bayt bayt aynıdır.
+   **Saha denemesi 24.12.2026 — OYS'ye "geri döndürme":** `appeal_letter` (Form-18) ve
+   `approval_request_letter` gerekçe tam cümleyse onu "… nedeniyle" kalıbına gömmez, ayrı "Gerekçe:"
+   paragrafında basar (`documents._detail_context`); kısa ifadede çıktı aynıdır. Form-14/15 onaysız
+   kararda üretilmez (md. 163/2, 169/2). İndirme adı Türkçe belge adıdır, öğrenci adı taşımaz.
 4. **Test/lint sadece Docker'da koşar.** Host'ta Python veya Node yok (§4).
 5. **Tarih ve büyük harf iki gerçek tuzak.** §7'ye bak — bu projede en çok gerçek
    kusur bu iki sınıftan çıktı.
@@ -340,7 +344,9 @@ kutusu sayılır, açılır liste sayılmaz). Kendiliğinden kaydedilen alanlar�
 YAZI alanları sayılır). Arama / süzgeç alanına `data-unsaved-ignore`, kaydedildikten sonra ekranda
 kalan forma `markSaved`, formu kaldıran sayfa içi geçişe `leave` (`hooks/unsavedGuard.ts`) gerekir.
 Program penceresi: arayüz durumu ~1 sn'de bir `TitleBarApi.set_unsaved` ile bildirir, kapanışta işletim
-sisteminin onay kutusu çıkar (`desktop/window.py`; gerçek pencerede denenmesi borç D3/D6 ile).
+sisteminin onay kutusu çıkar (`desktop/window.py`; kullanıcı gerçek pencerede doğruladı, 24.12.2026).
+JS köprüsünden pencereye dokunan iş `run_on_window_thread` ile pencerenin iş parçacığına bırakılır —
+doğrudan `native.Icon = …` yazmak açılışı DONDURUYORDU (GIL kilitlenmesi; 24.12.2026).
 
 ### 7.7 Tailwind M3 token'ları
 Yazı kontrastı alt sınırı (4,5) `src/kontrast.test.ts` ile sabittir — ana rengi açma.

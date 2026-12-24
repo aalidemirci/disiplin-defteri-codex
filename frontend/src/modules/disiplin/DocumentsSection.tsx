@@ -220,10 +220,7 @@ export default function DocumentsSection({
       setDownloadingDocId(doc.id);
       try {
         const blob = await disiplinApi.downloadStoredDocument(caseObj.id, doc.id);
-        saveBlob(
-          blob,
-          doc.stored_filename || `${caseObj.case_no}-${doc.document_type}-${doc.id}.pdf`,
-        );
+        saveBlob(blob, doc.stored_filename || `${caseObj.case_no}-belge-${doc.id}.pdf`);
         snackbar.success("Saklanan PDF kopyası indirildi; yeniden yazdırabilirsiniz.");
       } catch (e) {
         snackbar.error(e instanceof ApiError ? e.message : "Saklanan PDF indirilemedi.");
@@ -978,12 +975,7 @@ function GenerateDocumentForm({
       }
       const blob = await disiplinApi.generateDocument(caseObj.id, body);
       // Üretilen PDF'i tarayıcıda indir (downloadAttachment emsali).
-      const suffix = meta.recipientSelectable
-        ? `-${recipient}`
-        : meta.variantOptions
-          ? `-${variant}`
-          : "";
-      saveBlob(blob, `${caseObj.case_no}-${docType}${suffix}.pdf`);
+      saveBlob(blob, blob instanceof File ? blob.name : `${caseObj.case_no}-belge.pdf`);
       snackbar.success("Belge üretildi.");
       onGenerated();
     } catch (err) {
