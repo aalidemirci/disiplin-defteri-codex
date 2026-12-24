@@ -252,12 +252,23 @@ def default_title(document_type: str, recipient: str = RECIPIENT_STUDENT, varian
     return DOC_TITLES.get(document_type, "Disiplin belgesi")
 
 
+_STATUTE_NOTE = re.compile(r"\(md\.[^)]*\)")
+_NON_SLUG = re.compile(r"[^a-z0-9]+")
+_ASCII_FOLD = str.maketrans("ıİöÖüÜşŞğĞçÇâÂîÎûÛI", "iioouussggccaaiiuui")
+
+
+def _ascii_lower(value: str) -> str:
+    return value.translate(_ASCII_FOLD).lower()
+
+
 def _stored_filename(case_no: str, document_type: str, recipient: str, variant: str) -> str:
-    """Kütükten yeniden indirme adı — sürüm/alıcı eki aynı türün belgelerini ayırır."""
-    suffix = _effective_variant(document_type, variant)
-    if not suffix and document_type in DOC_TEMPLATES_BY_RECIPIENT:
-        suffix = recipient
-    return f"{case_no}-{document_type}{f'-{suffix}' if suffix else ''}.pdf"
+    """İndirme adı: dosya no + belgenin Türkçe başlığı (md. atfı olmadan, ASCII).
+
+    Başlık sürüme ve alıcıya göre ayrıştığı için aynı türün belgeleri karışmaz. Öğrenci adı
+    KONMAZ: dosya adı indirilenler listesinde ve paylaşım ekranlarında açıkta görünür (KVKK).
+    """
+    title = _STATUTE_NOTE.sub("", default_title(document_type, recipient, variant))
+    return f"{case_no}-{_NON_SLUG.sub('-', _ascii_lower(title)).strip('-')}.pdf"
 
 
 # Öğrenci-özgü belgeler (öğrenci zorunlu) — dizi pusulası HARİÇ hepsi öğrenciye özgü.
@@ -992,6 +1003,27 @@ def _board_penalty(decision: Any) -> tuple[str, int | None, str] | None:
     return None
 
 
+def _is_sentence(detail: str) -> bool:
+    """Gerekçe "… nedeniyle" kalıbına sığmayan tam cümle / çok satırlı metin mi?"""
+    text = detail.strip()
+    return "\n" in text or text.endswith((".", "!", "?", "…")) or bool(_SENTENCE_BREAK.search(text))
+
+
+# Cümle sonu: en az üç harfli sözcük + noktalama + boşluk + büyük harf ("md. 164" bölünmez).
+_SENTENCE_BREAK = re.compile(r"\w{3,}[.!?]\s+[A-ZÇĞİÖŞÜ]")
+
+
+def _detail_context(decision: Any) -> dict[str, Any]:
+    """Form-18 / onaya sevk: gerekçe cümle içine mi, ayrı paragrafa mı basılacak.
+
+    Kısa ifade ("Derste kopya çekmek") cümleye girer. Tam cümle girilmişse "… görülmüştür.
+    nedeniyle" bozukluğu çıkardı (24.12.2026 saha denemesi): cümlede atıf, metin ayrı
+    paragrafta basılır — kullanıcının yazdığı hiçbir şey atılmaz ya da değiştirilmez.
+    """
+    detail = (decision.penalty_detail if decision is not None else "").strip()
+    return {"penalty_detail_sentence": detail if _is_sentence(detail) else ""}
+
+
 def _board_decision_context(decision: Any) -> dict[str, Any]:
     """Okul kurulu belgeleri için karar bağlamı — kurulun VERDİĞİ cezayla.
 
@@ -1313,6 +1345,7 @@ def _appeal_letter_context(case: DisciplineCase, student: Any) -> dict[str, Any]
         "student": _student_context(student, case),
         # "İlgi (a) karar ile … cezası verilmiş": okul kurulunun VERDİĞİ ceza.
         **_board_decision_context(decision),
+        **_detail_context(decision),
         "appeal": appeal,
         "appeal_filer_phrase": _APPEAL_FILER_PHRASE.get(filer_role, "Öğrenci velisi"),
         "appeal_by_principal": filer_role == "PRINCIPAL",
@@ -1557,6 +1590,7 @@ def _approval_request_context(case: DisciplineCase, student: Any) -> dict[str, A
         "student": _student_context(student, case),
         # Onaya SUNULAN ceza kurulun verdiğidir (onayda değişmiş olsa bile).
         **_board_decision_context(decision),
+        **_detail_context(decision),
         "to_provincial": decision.approval_authority == ApprovalAuthority.PROVINCIAL_BOARD,
     }
 
@@ -2286,6 +2320,18 @@ def _assert_process_letter_ready(
         raise ValueError(
             "Dosyada bu öğrenci için kurul kararı yok; ceza tebliği (Form-14/15) "
             "üretilemez. Önce kurul kararını kaydedin."
+        )
+    # md. 163/2, 169/2: onaysız karar ceza değildir, tebliğ edilemez — `notify_decision` ile
+    # aynı ölçüt. Yoksa "cezası verilmiştir" yazısı onay beklenirken imzaya çıkıyordu.
+    if (
+        document_type == DocumentType.PENALTY_NOTICE
+        and not case.decisions.filter(
+            student_id=student_id, approval_status=DecisionApprovalStatus.APPROVED
+        ).exists()
+    ):
+        raise ValueError(
+            "Karar henüz onaylanmamış; ceza tebliği (Form-14/15) üretilemez (md. 163/2, 169/2). "
+            "Önce onay durumunu (müdür / ilçe / il kurulu onayı) kaydedin."
         )
     if (
         document_type == DocumentType.PRECAUTION_NOTICE

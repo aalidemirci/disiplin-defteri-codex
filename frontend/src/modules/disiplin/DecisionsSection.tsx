@@ -658,7 +658,10 @@ function DecisionCard({
       {/* Künye satırı */}
       <div className="mt-3 flex flex-wrap gap-2 text-label-small text-on-surface-variant">
         <span className="inline-flex items-center gap-1 rounded-shape-xl bg-surface-container px-2.5 py-0.5">
-          <Icon name="trending_down" size="xs" />−{d.behavior_point_deduction} puan
+          <Icon name="trending_down" size="xs" />
+          {d.behavior_point_deduction > 0
+            ? `−${d.behavior_point_deduction} puan`
+            : "Puan indirimi yok"}
         </span>
         <span className="inline-flex items-center gap-1 rounded-shape-xl bg-surface-container px-2.5 py-0.5">
           <Icon name="approval" size="xs" />
@@ -783,6 +786,13 @@ function DecisionCard({
               (md. 197)
             </p>
             <p className="mt-0.5 whitespace-pre-wrap">{d.return_reason}</p>
+            {d.approval_status === "RETURNED" && canApprove && (
+              <p className="mt-1">
+                Kurul yeniden görüşünce: ikinci toplantıyı kaydedin, “Onay durumu”nda “Onay
+                bekliyor”u seçin, sonra “Düzenle” ile kararı yeni toplantıya bağlayın. Kurul
+                kararında ısrar ederse “İlçe kuruluna gönder”i kullanın.
+              </p>
+            )}
           </div>
         )}
 
@@ -1282,15 +1292,22 @@ function AddDecisionForm({
           htmlFor={`${fieldIdBase}-detail`}
           className="mb-1 block text-label-large text-on-surface-variant"
         >
-          Ceza ayrıntısı / gerekçe (opsiyonel)
+          Cezayı gerektiren davranış (opsiyonel)
         </label>
         <textarea
           id={`${fieldIdBase}-detail`}
           rows={2}
           value={penaltyDetail}
           onChange={(e) => setPenaltyDetail(e.target.value)}
+          aria-describedby={`${fieldIdBase}-detail-help`}
           className="block w-full rounded-shape-xs border border-outline bg-surface px-4 py-3 text-body-medium text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
         />
+        <p
+          id={`${fieldIdBase}-detail-help`}
+          className="mt-1 text-body-small text-on-surface-variant"
+        >
+          {PENALTY_DETAIL_HELP}
+        </p>
       </div>
       <div>
         <label
@@ -1320,6 +1337,10 @@ function AddDecisionForm({
     </div>
   );
 }
+
+// Aynı alan üç yere basılır; nereye gittiğini form söylemeliydi (saha denemesi 24.12.2026).
+const PENALTY_DETAIL_HELP =
+  "EK-1'de “davranışın çeşidi” satırına, itiraz (Form-18) ve onaya sevk yazılarında “… nedeniyle” cümlesine basılır. Kısa yazın; örn. Derste kopya çekmek";
 
 // Beklemedeki kararı düzenle (çekirdek alanlar; yalnız PENDING — backend korur). Tur 153, Faz 4b.
 // Öğrenci/olay bağı değişmez; ceza türü değişince davranış puanı + onay mercii backend'de
@@ -1508,15 +1529,22 @@ function EditDecisionForm({
           htmlFor={`${fieldIdBase}-detail`}
           className="mb-1 block text-label-large text-on-surface-variant"
         >
-          Ceza ayrıntısı / gerekçe (opsiyonel)
+          Cezayı gerektiren davranış (opsiyonel)
         </label>
         <textarea
           id={`${fieldIdBase}-detail`}
           rows={2}
           value={penaltyDetail}
           onChange={(e) => setPenaltyDetail(e.target.value)}
+          aria-describedby={`${fieldIdBase}-detail-help`}
           className="block w-full rounded-shape-xs border border-outline bg-surface px-4 py-3 text-body-medium text-on-surface outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary"
         />
+        <p
+          id={`${fieldIdBase}-detail-help`}
+          className="mt-1 text-body-small text-on-surface-variant"
+        >
+          {PENALTY_DETAIL_HELP}
+        </p>
       </div>
       <div>
         <label

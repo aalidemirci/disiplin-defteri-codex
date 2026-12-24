@@ -216,6 +216,48 @@ def set_windows_titlebar_theme(
     return False
 
 
+def _winforms_action(callback: Callable[[], None]) -> Any:
+    from System import Action
+
+    return Action(callback)
+
+
+def run_on_window_thread(
+    window: Any,
+    work: Callable[[], None],
+    *,
+    wrap: Callable[[Callable[[], None]], Any] | None = None,
+) -> bool:
+    """İşi pencerenin kendi iş parçacığına bırakır ve BEKLEMEDEN döner.
+
+    JS köprüsü çağrıları ayrı bir iş parçacığında koşar. Oradan `native.Icon = …` yazmak
+    pencereye ileti gönderip yanıtını bekler; pythonnet özellik atamasında Python kilidini
+    (GIL) bırakmaz. Pencere o anda bir Python geri çağrısı için aynı kilidi bekliyorsa iki
+    taraf birbirini bekler ve program açılışta DONAR (24.12.2026 saha denemesi: 24 açılışın
+    7'si). `BeginInvoke` yalnız kuyruğa ekler; iş, pencere boştayken onun iş parçacığında
+    koşar.
+
+    Dönüş: iş kuyruğa alındı mı (WinForms dışı pencerede False).
+    """
+    begin_invoke = getattr(getattr(window, "native", None), "BeginInvoke", None)
+    if begin_invoke is None:
+        return False
+
+    def guarded() -> None:
+        # Buradan sızan hata pencerenin olay döngüsüne düşer; süs işi programı kapatmasın.
+        try:
+            work()
+        except Exception:  # noqa: BLE001
+            logger.warning("Pencere görünümü uygulanamadı.", exc_info=True)
+
+    try:
+        begin_invoke((wrap or _winforms_action)(guarded))
+    except Exception:  # noqa: BLE001 — pencere kapanıyorsa kuyruk reddedilir
+        logger.warning("Pencere görünümü kuyruğa alınamadı.", exc_info=True)
+        return False
+    return True
+
+
 class TitleBarApi:
     """Frontend temasını yerel Windows başlık çubuğuna taşıyan küçük JS köprüsü."""
 
@@ -242,20 +284,12 @@ class TitleBarApi:
     def set_titlebar_theme(self, dark: bool) -> bool:
         if self._window is None:
             return False
-        try:
-            if not self._icon_applied:
-                self._icon_applied = set_windows_window_icon(
-                    self._window,
-                    platform=self._platform,
-                )
-            return set_windows_titlebar_theme(
-                self._window,
-                bool(dark),
-                platform=self._platform,
-            )
-        except OSError:
-            logger.warning("Windows başlık çubuğu teması uygulanamadı.", exc_info=True)
-            return False
+        return run_on_window_thread(self._window, lambda: self._apply_appearance(bool(dark)))
+
+    def _apply_appearance(self, dark: bool) -> None:
+        if not self._icon_applied:
+            self._icon_applied = set_windows_window_icon(self._window, platform=self._platform)
+        set_windows_titlebar_theme(self._window, dark, platform=self._platform)
 
 
 def open_window(

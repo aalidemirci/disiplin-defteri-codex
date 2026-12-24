@@ -69,7 +69,14 @@ export function FormError({ error }: { error: string | null }) {
 
 // ApiError / Error mesajını çöz, aksi halde fallback.
 export function asMessage(err: unknown, fallback: string): string {
-  if (err instanceof ApiError) return err.message;
+  if (err instanceof ApiError) {
+    // Alan hatasında üst ileti geneldir ("Gönderilen veride hatalar var."); asıl neden
+    // `fields` içindedir — gösterilmezse kullanıcı neyi düzelteceğini bilemez.
+    const details = Object.values(err.fields ?? {})
+      .flat()
+      .filter((m): m is string => typeof m === "string" && m !== "");
+    return details.length > 0 ? `${err.message} ${details.join(" ")}` : err.message;
+  }
   if (err instanceof Error) return err.message;
   return fallback;
 }

@@ -309,13 +309,14 @@ _FORM14_NO_PENALTY_ACK = (
 def _decided_case(penalty_type: str, **kwargs: Any) -> tuple[DisciplineCase, Any]:
     student = StudentFactory(guardian_name="Veli Örnek")
     case = _case(student)
-    decide(
+    decision = decide(
         case,
         student_id=student.pk,
         penalty_type=penalty_type,
         decision_date=date(2026, 5, 22),
         **kwargs,
     )
+    approve(decision)  # onaysız kararda tebliğ üretilmez (24.12.2026)
     return case, student
 
 

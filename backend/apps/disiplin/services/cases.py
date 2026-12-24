@@ -512,7 +512,7 @@ def close_case(
                     "Dosya henüz kapatılamaz; itiraz süresi + tampon dolmadı "
                     f"(en erken {eligible_on:%d.%m.%Y}). Erken kapatma gerekçe gerektirir."
                 )
-            raise ValueError(f"Dosya henüz kapatılamaz; {reason} Erken kapatma gerekçe gerektirir.")
+            raise ValueError(f"Dosya henüz kapatılamaz: {reason} Erken kapatma gerekçe gerektirir.")
 
     current = case.current_stage
     # Durum makinesi: COMMITTEE_DONE/DECIDED → CLOSED geçerli geçiştir.

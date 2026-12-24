@@ -7,6 +7,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { saveBlob } from "../../lib/download";
 import { ConfirmProvider } from "../../ui/ConfirmProvider";
 import { SnackbarProvider } from "../../ui/SnackbarProvider";
 import type {
@@ -247,6 +248,18 @@ describe("DocumentsSection — saklanan PDF kopyaları", () => {
     await user.click(deletedButton);
     expect(await screen.findByText(/Silinen evraklar \(1\)/)).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Tekrar indir" })).toHaveLength(2);
+  });
+});
+
+describe("DocumentsSection — indirme adı", () => {
+  it("üretilen belge sunucunun verdiği Türkçe adla indirilir", async () => {
+    const user = userEvent.setup();
+    const name = "2026-1-sure-uzatma-karar-tutanagi-form-12.pdf";
+    dapi.generateDocument.mockResolvedValue(new File(["%PDF-test"], name));
+    renderSection();
+    await openGenerateForm(user, "DEADLINE_EXTENSION");
+    await user.click(screen.getByRole("button", { name: /Üret ve indir/ }));
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(expect.any(File), name));
   });
 });
 

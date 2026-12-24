@@ -294,7 +294,7 @@ export function nextStepFor(
       return {
         title: "Sıradaki: rehberliğe sevk veya müdür değerlendirmesi",
         description:
-          "Dilekçe alındı. Dosyayı rehberliğe sevk edin ya da doğrudan müdür değerlendirmesi/sevk kararını girin.",
+          "Dilekçe alındı. Dosyayı rehberliğe sevk edin ya da “Aşama atla (gerekçeli)” ile doğrudan müdür değerlendirmesine/sevk kararına geçin.",
         ownerNote: mudur ? undefined : "Bu adımı müdür yürütür.",
         actions: mudur ? [ACTIONS.referGuidance] : [],
       };
