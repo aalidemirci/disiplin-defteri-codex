@@ -135,14 +135,15 @@ yazıldığını anlamıyorsan cevap çoğu kez "OYS'de öyleydi ve pariteyi kor
 
 **Durum:** F0-F5 fazlarının hepsi tamamlandı. CI'da Linux `.deb` (debian:11 ve
 debian:12'ye temiz kurulum) ve Windows `setup.exe` + `portable.zip` uçtan uca
-yeşil koştu. Sürüm: `VERSION` → `2026.11.0-beta.8` (CalVer; kasım 2026 yedekleme düzeltmesi + 14.11.2026 saha denemesi kararları S1-S13: vekâlet kaydı, toplantı zorunluluğu, şema göçleri 0014-0020; beta.2: izinli başkanın
+yeşil koştu. Sürüm: `VERSION` → `2026.11.0-beta.9` (CalVer; kasım 2026 yedekleme düzeltmesi + 14.11.2026 saha denemesi kararları S1-S13: vekâlet kaydı, toplantı zorunluluğu, şema göçleri 0014-0020; beta.2: izinli başkanın
 vekâletli dosyasında çağrı ve ek süre evrakı; beta.3: S7/S8 açık kalemleri K1-K11 — dönen başkan,
 ileri tarihli toplantı, tutanak uyarısı, md. 197 ilk görüşme; beta.4: iade yazısında ilk kararın sayısı
 ve cezası (göç 0019), EK-1 karar defterine sığar, antette ilçe adı büyük harf;
 beta.5: kurul kararı aşaması kendiliğinden ilerler, göç 0020; beta.6: 22.12.2026 uçtan uca denetim
 bulguları — eksik kararla kapanış, ileri tarih, geçmiş yılın sınıfı; göç okul 0007-0008;
 beta.7: kurul işleyişi Aşama 2 — bir kurul toplantısında birden çok dosya, dosya başına tutanak,
-göç 0021; beta.8: arayüz denetimi — sıradaki işler, öğrenci kartı, yarım kalan yazı uyarısı; göç yok).
+göç 0021; beta.8: arayüz denetimi — sıradaki işler, öğrenci kartı, yarım kalan yazı uyarısı; göç yok;
+beta.9: 24.12.2026 saha denemesi — açılış donması, onaysız kararda tebliğ kilidi, Türkçe indirme adı; göç yok).
 
 ---
 
