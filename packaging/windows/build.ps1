@@ -7,8 +7,8 @@
 
  Ön koşullar:
    * Python 3.12 (PATH'te)
-   * MSYS2 + `pacman -S mingw-w64-x86_64-pango mingw-w64-x86_64-fontconfig
-     mingw-w64-x86_64-ntldd-git`
+   * MSYS2 + `pacman -S mingw-w64-ucrt-x86_64-pango mingw-w64-ucrt-x86_64-fontconfig
+     mingw-w64-ucrt-x86_64-ntldd`
    * Inno Setup 6.3+ (`iscc.exe` PATH'te) — kurulum paketi için
    * `frontend/dist` derlenmiş olmalı (`npm run build`)
 
@@ -23,8 +23,8 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$MingwBin = "C:\msys64\mingw64\bin",
-    # Kullanilacak Python. Bos birakilirsa PATH'ten cozulur AMA mingw64\bin
+    [string]$MingwBin = "C:\msys64\ucrt64\bin",
+    # Kullanilacak Python. Bos birakilirsa PATH'ten cozulur AMA ucrt64\bin
     # altindakiler ELENIR: MSYS2'nin python.exe'si ayni dizinde durur, PATH'te
     # onde oldugunda gercek Python'u golgeler ve pip bulunamaz (ilk CI
     # kosusunda tam olarak bu oldu).
@@ -81,7 +81,7 @@ if (-not $PythonExe) {
         Where-Object { $_.Source -and -not $_.Source.StartsWith($mingwTam, "OrdinalIgnoreCase") } |
         Select-Object -First 1 -ExpandProperty Source
 }
-if (-not $PythonExe) { throw "Python bulunamadı (mingw64 dışında bir python.exe gerekli)." }
+if (-not $PythonExe) { throw "Python bulunamadı (ucrt64 dışında bir python.exe gerekli)." }
 & $PythonExe -c "import sys" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Python çalıştırılamadı: $PythonExe" }
 Write-Host "    python: $PythonExe"
