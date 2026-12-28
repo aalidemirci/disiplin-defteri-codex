@@ -4,7 +4,9 @@ Bu belge programı bir okul bilgisayarına kurup çalıştırmak içindir. Tekni
 bilgi gerektirmez; adımlar sırayla izlenir.
 
 > **Program internet bağlantısı gerektirmez.** Kurulduktan sonra tüm veriler
-> yalnız o bilgisayarda kalır; hiçbir yere gönderilmez.
+> yalnız o bilgisayarda kalır; hiçbir yere gönderilmez. İnternet varsa program
+> açılışta GitHub'dan yeni sürüm olup olmadığını sorar; bu sorguda okul ve
+> öğrenci bilgisi yer almaz.
 
 ---
 
@@ -17,8 +19,8 @@ bilgi gerektirmez; adımlar sırayla izlenir.
 | `disiplin-defteri_<sürüm>_amd64.deb` | **Pardus / Debian / Ubuntu** — normal kurulum. Yönetici (sudo) parolası gerekir. |
 | `disiplin-defteri-<sürüm>-linux-x64.tar.gz` | **Pardus / Linux** — yönetici parolanız yoksa. |
 
-`SHA256SUMS.txt` dosyası indirilen dosyaların bozulmadığını doğrulamak içindir
-(bkz. §7).
+`SHA256SUMS-<sürüm>.txt` dosyası (GitHub'da adı `SHA256SUMS.txt`) indirilen
+dosyaların bozulmadığını doğrulamak içindir (bkz. §8).
 
 ---
 
@@ -341,7 +343,8 @@ Uçbirimden `disiplin-defteri --autotest` çalıştırıp kodu okuyabilirsiniz
 
 ## 8. İndirilen dosyayı doğrulama
 
-`SHA256SUMS.txt` içindeki özet ile indirdiğiniz dosyanın özetini karşılaştırın.
+`SHA256SUMS-<sürüm>.txt` içindeki özet ile indirdiğiniz dosyanın özetini
+karşılaştırın. GitHub'dan indirdiyseniz dosyanın adı `SHA256SUMS.txt`'dir.
 
 **Windows (PowerShell):**
 
@@ -352,7 +355,7 @@ Get-FileHash .\disiplin-defteri-<sürüm>-win64-setup.exe -Algorithm SHA256
 **Pardus / Linux:**
 
 ```bash
-sha256sum -c SHA256SUMS.txt
+sha256sum -c --ignore-missing SHA256SUMS-<sürüm>.txt
 ```
 
 ---

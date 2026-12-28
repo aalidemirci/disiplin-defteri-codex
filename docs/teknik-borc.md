@@ -3,8 +3,6 @@
 Bilinen, kabul edilmiş eksikler. Her satır: **ne**, **neden bırakıldı**, **ne
 zaman kapanmalı**. Kapanan kalem silinmez, "KAPANDI (tarih/commit)" işaretlenir.
 
-Son güncelleme: 24.09.2026.
-
 ---
 
 ## Doğrulanamayan (ortam kısıtı — kod yazıldı, koşulmadı)
@@ -15,10 +13,10 @@ Hepsi okulda tek oturumluk bir provayla kapanır: adım adım liste
 | # | Kalem | Neden | Ne zaman kapanır |
 |---|---|---|---|
 | D3 | **Qt penceresi hiç açılmadı** (ekran yok) — Wayland oturumunda `QT_QPA_PLATFORM=xcb` gereği | Konteynerde görüntü sunucusu yok | Pardus saha provasında |
-| D4 | **Paketlenmiş ikili üzerinden gerçek evrak üretimi** — duman testi yalnız WeasyPrint+font zincirini izole ediyor, `documents.py` + 25 şablon zinciri paket içinde koşmadı | DB + fixture gerekiyordu | Saha provasında bir dosya açıp EK-1 üretilerek |
+| D4 | **Paketlenmiş ikili üzerinden gerçek evrak üretimi** — duman testi yalnız WeasyPrint+font zincirini izole ediyor, `documents.py` + şablon zincirini koşmuyor. Windows'ta 24.12.2026 saha denemesinde kurulu beta.8 ile evrak basıldı (bkz. "Kapanmış"); **Pardus'ta denenmedi** | DB + fixture gerekiyordu | Saha provasında bir dosya açıp EK-1 üretilerek |
 | D5 | **`.deb` yükseltme yolu** (eski sürüm üstüne kurulum) | Yalnız temiz kurulum + kaldırma sınandı | İkinci sürüm çıkarken |
 | D6 | **Windows başlatıcı yolları** (`msvcrt.locking`, `winreg`, `MessageBoxW`) | CI'da `--autotest` geçiyor ama tek-instance kilidinin İKİNCİ kopyayla çakışması ve WebView2 yokluğu senaryosu ayrıca koşulmadı | Saha provasında |
-| D8 | **Paketlenmiş pencerede gerçek dosya indirme** (XLSX + PDF + TXT) | pywebview indirme izni ve Blob yaşam döngüsü kod/test düzeyinde düzeltildi; başsız CI işletim sistemi “Kaydet” akışını doğrulamaz | Windows ve Pardus saha provasında üç dosya türü indirilerek |
+| D8 | **Paketlenmiş pencerede gerçek dosya indirme** (XLSX + PDF + TXT) | pywebview indirme izni ve Blob yaşam döngüsü kod/test düzeyinde düzeltildi; başsız CI işletim sistemi “Kaydet” akışını doğrulamaz. Windows'ta 24.12.2026 saha denemesinde kurulu beta.8 ile dosya indirildi (bkz. "Kapanmış"; hangi türlerin denendiği yazılı değil); **Pardus'ta denenmedi** | Windows ve Pardus saha provasında üç dosya türü indirilerek |
 
 ## Kabul edilmiş tasarım bedelleri
 

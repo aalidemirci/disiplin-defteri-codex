@@ -77,7 +77,7 @@ varsayımlar: `packaging/windows/NOTLAR.md`.
 ## Sürüm
 
 Tek doğruluk kaynağı depo kökündeki **`VERSION`** dosyasıdır (CalVer:
-`YYYY.M.N`, ön-sürümde `-dev`). Buradan türetilenler:
+`YYYY.M.N`, ön sürümde `-beta.N`, iç denemede `-dev`). Buradan türetilenler:
 
 * paketlenmiş uygulamanın sürüm damgası (`desktop/version.py`),
 * `.deb` sürümü — `-` yerine `~` konur (`2026.7.0-dev` → `2026.7.0~dev`), çünkü

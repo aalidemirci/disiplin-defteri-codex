@@ -1,14 +1,15 @@
 > **GÜNCELLEME 24.07.2026:** Windows yolu artık CI'da uçtan uca YEŞİL (setup.exe + portable.zip üretiliyor, Türkçe PDF duman testi gömülü DejaVu ile geçiyor, `--autotest` çıkış 0). Aşağıdaki varsayım tablosu ilk koşudan önce yazılmıştı; doğrulananlar artık kesindir. Koşuda bulunan üç gerçek kusur (PS1 BOM'suzluğu, MSYS2 python gölgelemesi, paket içi fontconfig) düzeltildi.
 
-# Windows paketleme — doğrulanmamış varsayımlar ve ilk koşu çek-listesi
+# Windows paketleme — varsayımlar ve ilk koşu çek-listesi
 
-> **Bu klasördeki hiçbir dosya Windows'ta çalıştırılmadı.** Geliştirme ortamı
-> Linux + Docker'dır; Windows paketi ancak bir Windows makinede veya GitHub
-> Actions `windows-latest` koşucusunda üretilebilir. Aşağıdaki maddeler
-> "yazıldı ama sınanmadı" durumundadır; ilk Windows koşusunda sırayla
-> doğrulanmalı ve bu dosya güncellenmelidir.
+> Windows paketi yalnız bir Windows makinede veya GitHub Actions `windows-latest`
+> koşucusunda üretilir. Aşağıdaki tablo ilk koşudan önce yazıldı. Bugünkü durum:
+> beta.9 paketleme koşusunun kaydı (24.12.2026) W1-W7'yi, kurulu beta.8'in Windows'ta
+> penceresiyle çalışması (24.12.2026) W9'u doğrular. W5 adımı başarısız olsa da koşu
+> yeşil kalır; kayda ayrıca bakılmalıdır. W8 (yönetici olmayan hesapta kurulum) için
+> kayıt yok; `docs/saha-provasi.md` 1.1 adımıyla sınanır.
 
-## 1. Doğrulanması gereken varsayımlar
+## 1. Varsayımlar
 
 | # | Varsayım | Nerede | Yanlışsa belirtisi |
 |---|---|---|---|
