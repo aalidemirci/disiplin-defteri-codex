@@ -3,13 +3,14 @@
 Tek kullanıcılı, girişsiz/şifresiz, masaüstünde çalışan bir disiplin kurulu programı.
 Bir ortaöğretim kurumunun disiplin süreçlerini (dilekçe/ihbar → rehberlik aşaması →
 müdür kararı → gerekirse kurul → itiraz → kapanış) uçtan uca yönetir; her adımda
-gereken resmi evrakı (16 disiplin belge türü + dizi pusulası + karar defteri + müdür
-uyarısı formları + 3 onur/ödül PDF'i) üretir ve Ortaöğretim Kurumları Yönetmeliği
+gereken resmi evrakı (dizi pusulası, karar defteri ve müdür uyarısı dahil 24 disiplin
+belge türü + 3 onur/ödül PDF'i) üretir ve Ortaöğretim Kurumları Yönetmeliği
 md. 157-206'daki iş günü tabanlı yasal süreleri (itiraz, tebliğ, kurul kararı, tedbir,
 kapanış) otomatik takip eder. Kayıtlar ders yılı bazlıdır.
 
 Program internet veya ağ bağlantısı gerektirmez; okulun kendi bilgisayarında
-(Windows veya Pardus) tek başına kurulup çalışır. Öğrenci ve personel bilgileri
+(Windows veya Pardus) tek başına kurulup çalışır. İnternet varsa açılışta GitHub'dan
+yeni sürüm olup olmadığını sorar; okul ve öğrenci verisi göndermez. Öğrenci ve personel bilgileri
 e-Okul ihracından veya Excel dosyasından/yapıştırarak içe aktarılır; rol atamaları
 (Müdür, Disiplin Kurulu Başkanı vb.) personel yüklendikten sonra arayüzden yapılır.
 Bu proje, OYS (Okul Yönetim Sistemi) adlı ayrı bir okul yönetim sisteminin olgun
@@ -88,7 +89,7 @@ paketleme kodu çalışır durumdadır. Mevzuat uyumu değişikliklerinin tam li
 27.09.2026 tarihinde yeşil koşmuştur.
 
 Gerçek masaüstü ortamında hâlâ saha doğrulaması isteyen başlıklar (Qt penceresi,
-paketlenmiş ikiliden uçtan uca evrak/indirme, `.deb` yükseltmesi ve Windows
+Pardus'ta paketlenmiş ikiliden uçtan uca evrak/indirme, `.deb` yükseltmesi ve Windows
 başlatıcı senaryoları) `docs/teknik-borc.md` dosyasında tutulur; okulda
 yapılacak prova için adım adım liste: `docs/saha-provasi.md`. “CI yeşil” ifadesi
 bu donanım/GUI senaryolarının doğrulandığı anlamına gelmez.

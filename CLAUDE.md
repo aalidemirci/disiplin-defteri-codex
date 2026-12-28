@@ -113,8 +113,8 @@ yürüten, **tek kullanıcılı, girişsiz, çevrimdışı bir masaüstü progra
 
 Akış: dilekçe/ihbar → (rehberlik aşaması) → müdür kararı → gerekirse disiplin
 kurulu → tebliğ → itiraz → kapanış. Her adımda gereken resmî evrak PDF olarak
-üretilir (16 disiplin belge türü + dizi pusulası + karar defteri + müdür uyarısı
-formları + 3 onur/ödül belgesi = 25 şablon). Yasal süreler **iş günü** tabanlı
+üretilir (24 disiplin belge türü — dizi pusulası, karar defteri ve müdür uyarısı
+dahil; liste `DocumentType` — + 3 onur/ödül belgesi + imha tutanağı). Yasal süreler **iş günü** tabanlı
 otomatik izlenir. Kayıtlar ders yılı bazlıdır.
 
 Yığın:
@@ -122,8 +122,8 @@ Yığın:
 | Katman | Teknoloji |
 |---|---|
 | Backend | Django 5.1 + DRF 3.15, **SQLite** (WAL), Python 3.12 |
-| Evrak | WeasyPrint 63.1 + HTML/CSS şablonlar (gömülü DejaVu Sans) |
-| Frontend | React 18 + TypeScript + Vite 5 + Tailwind (Material Design 3 kiti) |
+| Evrak | WeasyPrint 68.0 + HTML/CSS şablonlar (gömülü DejaVu Sans) |
+| Frontend | React 18 + TypeScript + Vite 6 + Tailwind (Material Design 3 kiti) |
 | Masaüstü | `pywebview` + `waitress` (127.0.0.1, rastgele boş port) |
 | Paket | Windows: PyInstaller onedir + Inno Setup · Linux: PyInstaller onedir → `.deb` |
 
@@ -157,8 +157,8 @@ backend/
                     is_working_day, yıl devri, opsiyonel parola servisi, lock_middleware
   apps/disiplin/    disiplin çekirdeği: models/, selectors/, services/, views.py,
                     state_machine.py, discipline_periods.py, deadlines.py,
-                    documents.py (2470 satır), honor_documents.py, purge (md. 157/7),
-                    templates/disiplin/documents/  ← 25 evrak şablonu
+                    documents.py, honor_documents.py, purge (md. 157/7),
+                    templates/disiplin/documents/  ← evrak şablonları
   shared/           FK'sız BaseModel, working_days, letterhead, crypto (Fernet+Argon2id),
                     exceptions ({code,message,fields} sözleşmesi), text
   templates/        documents/base.html + print/_design.css   ← DOKUNMA
@@ -177,7 +177,7 @@ packaging/          pyinstaller/ (ortak spec + rthook + fonts.conf), windows/ (b
                     fontlar/ (DejaVu 4 kesim), ikonlar/
 website/            okulapp.org'a yönlendiren stub sayfalar (eski GitHub Pages
                     bağlantıları kırılmasın diye — tek kaynak okulapp.org, §5)
-docs/               tasarim/ (331 satır genel tasarım), mevzuat/, kurulum.md, teknik-borc.md
+docs/               tasarim/ (genel tasarım), mevzuat/, kurulum.md, teknik-borc.md
 scripts/gates.sh    tek komutluk kapı koşusu
 .github/workflows/  kapilar.yml (her PR'da gates.sh adımları) + paketleme.yml +
                     r2-yukle.yml (Release → indir.okulapp.org) + en-son-surum.yml
@@ -257,8 +257,11 @@ değişir (Cloudflare "Version command" = `npx wrangler versions upload`;
 ## 6. Bunlar bulgu DEĞİL — kasıtlı kararlar
 
 Aşağıdakiler bir web uygulamasında ciddi bulgu olurdu; **bu program tek
-kullanıcılı, girişsiz, ağa hiç açılmayan yerel bir masaüstü uygulamasıdır** ve
-her biri gerekçesiyle kayıt altındadır.
+kullanıcılı, girişsiz, ağdan erişilemeyen (yalnız `127.0.0.1` dinler) yerel bir
+masaüstü uygulamasıdır** ve her biri gerekçesiyle kayıt altındadır. Programın kendi
+yaptığı dış istek yalnız GitHub'adır: açılışta sürüm denetimi, kullanıcı isterse
+kurulum dosyasının indirilmesi (`okul/services/updates.py`); okul ya da öğrenci
+verisi göndermez.
 
 | Görünen "sorun" | Gerçek | Kaynak |
 |---|---|---|
@@ -320,7 +323,7 @@ Yasal süre → `is_working_day`; cezanın fiilen çekildiği gün → `is_schoo
 
 ### 7.4 Evrak/şablon paritesi
 `documents.py::_student_context` anahtarları (`full_name, tckn, birth_date,
-class_label, student_number`) **değişmeden** üretilmeli; değişirse 25 şablon
+class_label, student_number`) **değişmeden** üretilmeli; değişirse şablonlar
 sessizce boş alan basar. Korunması gereken kilitler: **Dal A/B kısıtı** (kurula
 sevksiz dosyada yalnız uyarı + tedbir + dizi pusulası üretilebilir),
 **Form-16/17 yalnız kesinleşmiş kararda** ve **Dal B'de uyarı belgesi kilidi** (S12,
@@ -587,7 +590,8 @@ Süre matrisi (iş günü): itiraz tebliğ+5, sevk+5, kurul 10 (+1 uzatma), tedb
 Tam liste `docs/teknik-borc.md`. Özeti — **bunları yeniden keşfetme**:
 
 *Doğrulanamayanlar (kod yazıldı, ortam kısıtı nedeniyle koşulmadı):* Qt penceresi
-hiç açılmadı (D3) · paketlenmiş ikili üzerinden gerçek evrak üretimi (D4) · `.deb`
+hiç açılmadı (D3) · Pardus'ta paketlenmiş ikili üzerinden gerçek evrak üretimi (D4) ve
+dosya indirme (D8) — Windows'ta 24.12.2026'da kurulu beta.8 ile denendi · `.deb`
 yükseltme yolu (D5) · Windows başlatıcı yolları: ikinci kopya kilit çakışması,
 WebView2 yokluğu (D6). (D7 Argon2 paketi 27.09.2026'da `--kripto-duman` ile kapandı.)
 
@@ -595,8 +599,8 @@ WebView2 yokluğu (D6). (D7 Argon2 paketi 27.09.2026'da `--kripto-duman` ile kap
 `GRADUATED` "Mezun" durumuyla kapandı; "Ayrıldı" artık yalnız nakil demektir. K8 React
 Router 7'ye yükseltmeyle kapandı; `npm audit --omit=dev` 0 açık).
 
-Windows tarafında ayrıca `packaging/windows/NOTLAR.md` W1-W9 doğrulanmamış
-varsayım listesi tutuyor.
+Windows tarafında ayrıca `packaging/windows/NOTLAR.md` varsayım listesi (W1-W9)
+tutuyor; hangilerinin doğrulandığı dosyanın başında yazar.
 
 ---
 
@@ -606,10 +610,10 @@ Etki × yoğunluk sırasıyla:
 
 1. **`backend/apps/disiplin/services/` + `selectors/`** — iş kurallarının kalbi;
    §8 invariantlarına karşı oku.
-2. **`backend/apps/disiplin/views.py` (1700 satır) + `serializers.py`** — doğrulama
+2. **`backend/apps/disiplin/views.py` + `serializers.py`** — doğrulama
    boşlukları, 500 dönmesi gereken yerde 400, kısmi güncellemenin veri silmesi.
-3. **`frontend/src/modules/disiplin/DisiplinDetayPage.tsx` (2891 satır) +
-   `DecisionsSection.tsx` (2713)** — en büyük iki dosya, en çok durum barındıran
+3. **`frontend/src/modules/disiplin/DisiplinDetayPage.tsx` +
+   `DecisionsSection.tsx`** — en büyük iki dosya, en çok durum barındıran
    yerler; §7.5 ve §7.6 sınıfları burada yaşıyor.
 4. **`documents.py` uyarlama noktaları** — Dal A/B kısıtı ve Form-16/17 kilidinin
    hâlâ yerinde olduğu; şablon bağlam anahtarlarının bozulmadığı.
