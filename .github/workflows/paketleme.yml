@@ -142,16 +142,17 @@ jobs:
 
       # WeasyPrint'in çalışma anında açtığı pango/harfbuzz/fontconfig DLL'leri
       # MSYS2'den gelir; ntldd bağımlılık kapanışını hesaplar (tasarım §5.1).
+      # Ortam UCRT64'tür: MSYS2 MINGW64'ü kapatıyor, pango oradan kalktı (28.12.2026).
       - uses: msys2/setup-msys2@v2
         id: msys2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-pango
-            mingw-w64-x86_64-fontconfig
-            mingw-w64-x86_64-ntldd-git
-            mingw-w64-x86_64-binutils
+            mingw-w64-ucrt-x86_64-pango
+            mingw-w64-ucrt-x86_64-fontconfig
+            mingw-w64-ucrt-x86_64-ntldd
+            mingw-w64-ucrt-x86_64-binutils
 
       - name: Inno Setup
         run: choco install innosetup --no-progress -y
@@ -174,13 +175,13 @@ jobs:
           MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
         run: |
           $adaylar = @(
-            "$env:MSYS2_LOCATION\mingw64\bin",
-            "$env:RUNNER_TEMP\msys64\mingw64\bin",
-            "C:\msys64\mingw64\bin"
+            "$env:MSYS2_LOCATION\ucrt64\bin",
+            "$env:RUNNER_TEMP\msys64\ucrt64\bin",
+            "C:\msys64\ucrt64\bin"
           )
           $mingw = $adaylar | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-          if (-not $mingw) { throw "MSYS2 mingw64\bin bulunamadı: $($adaylar -join ', ')" }
-          # mingw SONA eklenir: mingw64\bin icinde python.exe de var ve basa
+          if (-not $mingw) { throw "MSYS2 ucrt64\bin bulunamadı: $($adaylar -join ', ')" }
+          # mingw SONA eklenir: ucrt64\bin icinde python.exe de var ve basa
           # eklenirse setup-python'in Python'unu golgeler (pip bulunamaz).
           $env:PATH = "$env:PATH;$mingw"
           powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1 -MingwBin $mingw
