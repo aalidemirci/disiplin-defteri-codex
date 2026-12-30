@@ -33,7 +33,7 @@ class DocumentType(models.TextChoices):
     APPEAL_LETTER = "APPEAL_LETTER", "İl/İlçe itiraz yazısı (Form-18, md. 169/3)"
     WARNING_LETTER = "WARNING_LETTER", "Müdür uyarısı yazısı (Form-01/02, md. 157/7)"
     PRECAUTION_NOTICE = "PRECAUTION_NOTICE", "Tedbir bildirimi (md. 175)"
-    COUNCIL_MEETING_MINUTES = "COUNCIL_MEETING_MINUTES", "Kurul toplantı tutanağı (md. 184/206)"
+    COUNCIL_MEETING_MINUTES = "COUNCIL_MEETING_MINUTES", "Kurul toplantı tutanağı (md. 184, 196)"
     BOARD_DECISION_NOTICE = "BOARD_DECISION_NOTICE", "Üst kurul kararı tebliği (md. 169/2-4)"
     # M2 Grup 1 — süreç yazıları (kullanıcı kararı 27.09.2026; kayıttan dolu basılır).
     RETURN_LETTER = "RETURN_LETTER", "Kurula iade yazısı (md. 197)"

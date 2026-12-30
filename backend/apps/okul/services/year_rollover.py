@@ -10,7 +10,7 @@ Sihirbazın beş adımı ve bu modülün payı:
 2. **Tatiller** — mevcut `calendar.seed_holidays()` çağrılır; dini bayramların
    `is_estimated` uyarısı olduğu gibi korunur.
 3. **Yeni kurul tanımı** — bu modülün İŞİ DEĞİLDİR: kurul üyeleri her yıl
-   yeniden belirlenir (md. 188), kopyalanmaz. Sihirbaz UI'ı yeni yılda kurulun
+   yeniden belirlenir (md. 185/1), kopyalanmaz. Sihirbaz UI'ı yeni yılda kurulun
    TANIMSIZ olduğunu görünür kılar ve kurul ekranına yönlendirir.
 4. **Öğrenci güncelleme** — ÖNERİLEN yol yeni e-Okul listesini yeniden import
    etmektir (mevcut upsert boru hattı, tasarım §4.7). Bu modül ALTERNATİF yolu

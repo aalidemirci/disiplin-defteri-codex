@@ -304,7 +304,7 @@ def test_onur_listesi_iki_belge_ister() -> None:
         award(c)
 
     _award(HonorCriterion.MANNERS)
-    assert selectors.honor_list_for_year(year.pk) == []  # tek belge yetmez (md. 161/2)
+    assert selectors.honor_list_for_year(year.pk) == []  # tek belge yetmez (md. 161/1)
     _award(HonorCriterion.ATTENDANCE)
     assert selectors.honor_list_for_year(year.pk) == [student.pk]
 
@@ -452,7 +452,7 @@ def _awarded_certificate(student_id: int) -> HonorCertificate:
 
 
 def test_m8_mudur_onayinda_uygunluk_yeniden_denetlenir() -> None:
-    """Kurul kabulünden sonra ceza alan öğrenciye onur belgesi onaylanmaz (md. 161, 181/1)."""
+    """Kurul kabulünden sonra ceza alan öğrenciye onur belgesi onaylanmaz (md. 161/1)."""
     SchoolYearFactory()
     student = StudentFactory()
     cert = _awarded_certificate(student.pk)

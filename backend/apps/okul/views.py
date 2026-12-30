@@ -82,7 +82,7 @@ class SetupStatusView(APIView):
 class GradeLevelsView(APIView):
     """`GET /api/v1/grade-levels/` — UI seçicileri için seçilebilir öğrenim seviyeleri.
 
-    Onur kurulu üyeleri sınıf seviyelerini temsil eder (md. 183/b), bu yüzden
+    Onur kurulu üyeleri sınıf seviyelerini temsil eder (md. 180/1), bu yüzden
     liste okulun gerçeğini yansıtmalı: sicilde FİİLEN kayıtlı seviyeler döner
     (sicil boşken, kurulum öncesi, formlar çalışsın diye 9-12 varsayılanı).
 

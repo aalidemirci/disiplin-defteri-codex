@@ -2744,7 +2744,7 @@ function ResolveAppealForm({
   const [result, setResult] = useState<AppealResult>("UPHELD");
   const [resultedOn, setResultedOn] = useState(today);
   const [notes, setNotes] = useState("");
-  // "Değiştirildi" → itiraz kurulunun verdiği YENİ ceza (md. 200/Ç); puan buna göre.
+  // "Değiştirildi" → itiraz kurulunun verdiği YENİ ceza (md. 200/1-ç); puan buna göre.
   const [newPenalty, setNewPenalty] = useState<PenaltyType | "">("");
   const [newDays, setNewDays] = useState("1");
   const [busy, setBusy] = useState(false);

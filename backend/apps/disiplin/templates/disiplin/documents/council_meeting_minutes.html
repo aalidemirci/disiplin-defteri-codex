@@ -1,16 +1,16 @@
 {% extends "documents/base.html" %}
-{% comment %}Kurul Toplantı Tutanağı / Karar Defteri (Tur 204, madde j) — md. 184/206.
+{% comment %}Kurul Toplantı Tutanağı / Karar Defteri (Tur 204, madde j) — md. 184, 196.
 İki kurul (Onur md. 180-184 + Ödül-Disiplin md. 185-191) için ortak; başlık/birim
 council_type'a göre (documents.py _COUNCIL_TITLES), madde atıfları da kurul türüne
 göre (`articles` bağlamı — _COUNCIL_ARTICLES, Tur 216). Katılanlar oy hakkı olan üye /
-oy hakkı olmayan davetli ayrı; karar gerekçeli + oy birliği/çoğunluğu (md. 206);
+oy hakkı olmayan davetli ayrı; karar gerekçeli + oy birliği/çoğunluğu (md. 191/1, 196/1);
 imza ızgarası başkan + oy hakkı olan üyeler. Dosya görüşme tutanağında
 (CASE_REVIEW, Tur 212) görüşülen dosya + öğrenci-bazlı resmî kararlar (md. 163)
 dosyadan derlenir (case/case_decisions bağlamı); TCKN yazılmaz.
 BİLİNÇLİ İSTİSNA (kullanıcı kararı 04.10.2026, kurul işleyişi Aşama 1): "GÜNDEM
 MADDELERİ VE KARARLAR" bloğu OYS'de yoktur, YALNIZ EKLEMEDİR — gündem maddesiz
 toplantıda çıktı değişmez. Madde başına karar, gerekçe, oy birliği/çoğunluğu ve
-karşı görüş (md. 196/2, 206/2) `agenda_items` bağlamından basılır. Gündemli toplantıda
+karşı görüş (md. 196/2) `agenda_items` bağlamından basılır. Gündemli toplantıda
 genel "KARAR" bölümü yalnız serbest karar metni varsa basılır (her maddenin karar esası
 kendi satırındadır; boş genel karar "oy birliği" cümlesiyle yanıltmasın). Aynı gerekçeyle
 üst bilgideki "Karar Esası" satırı o durumda maddelere atıf yapar (saha denetimi 14.11.2026).
@@ -25,7 +25,10 @@ basılmaz — başkan işaretli satır kurula başkanlık eden öğretmen üyedi
 ifadesiyle bağlamdan gelir — ve tablonun altına `chair_absence_note` cümlesi eklenir.
 İkisi de verilmezse (vekâletsiz toplantı, Onur Kurulu) çıktı bayt bayt aynıdır.
 Sığdırma (denetim 22.12.2026): `compact` / `keep_signatures` yalnız belge bir sayfaya sığmadığında
-verilir (`documents.render_signed_paged`); sığan belgede çıktı bayt bayt aynıdır.{% endcomment %}
+verilir (`documents.render_signed_paged`); sığan belgede çıktı bayt bayt aynıdır.
+ATIF DÜZELTMESİ (30.12.2026): OYS metni md. 206'ya atıf yapıyordu; o madde ilçe, il ve üst
+disiplin kurullarınındır (md. 205/1). Karar, kapanış ve karşı görüş atfı artık `articles`
+bağlamından gelir: ödül-disiplin kurulunda md. 196/1, 191, 196/2; onur kurulunda atıf yok.{% endcomment %}
 {% block extra_style %}{% if compact %}<style>
   @page { margin: 1.0cm 1.6cm 1.1cm 1.6cm; }
   body { line-height: 1.25; }
@@ -112,7 +115,7 @@ verilir (`documents.render_signed_paged`); sığan belgede çıktı bayt bayt ay
     {% endfor %}
   </table>
   {% for item in agenda_items %}{% if item.dissent_note %}
-  <p class="para"><strong>{{ forloop.counter }}. madde — karşı görüş (md. 196/2):</strong> {{ item.dissent_note }}</p>
+  <p class="para"><strong>{{ forloop.counter }}. madde — karşı görüş{% if articles.dissent %} ({{ articles.dissent }}){% endif %}:</strong> {{ item.dissent_note }}</p>
   {% endif %}{% endfor %}
 </div>
 {% endif %}
@@ -160,18 +163,18 @@ verilir (`documents.render_signed_paged`); sığan belgede çıktı bayt bayt ay
 
 {% if not agenda_items or meeting.decision_text %}
 <div class="section flow">
-  <div class="section-title">KARAR (Gerekçeli — md. 206)</div>
+  <div class="section-title">KARAR (Gerekçeli{% if articles.decision %} — {{ articles.decision }}{% endif %})</div>
   <div class="field-box tall">{{ meeting.decision_text|default:'—' }}</div>
 </div>
 
 <p class="para">İşbu karar, kurul üyelerince
 <strong>{% if meeting.decision_basis == 'UNANIMITY' %}oy birliği{% else %}oy çoğunluğu{% endif %}</strong>
-ile alınmıştır ({{ articles.closing }}).</p>
+ile alınmıştır{% if articles.closing %} ({{ articles.closing }}){% endif %}.</p>
 {% endif %}
 
 {% if dissenters %}
 <div class="section">
-  <div class="section-title">KARŞI GÖRÜŞLER (md. 206)</div>
+  <div class="section-title">KARŞI GÖRÜŞLER{% if articles.dissent %} ({{ articles.dissent }}){% endif %}</div>
   {% for a in dissenters %}
   <p class="para"><strong>{{ a.person_name }}:</strong> {{ a.dissent_note }}</p>
   {% endfor %}

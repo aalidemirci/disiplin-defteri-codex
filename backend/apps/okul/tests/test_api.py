@@ -574,7 +574,7 @@ class TestTemplateApi:
 
 
 # ---------------------------------------------------------------------------
-# Öğrenim seviyeleri (UI seçicileri — onur kurulu üye seviyesi, md. 183)
+# Öğrenim seviyeleri (UI seçicileri — onur kurulu üye seviyesi, md. 180/1)
 # ---------------------------------------------------------------------------
 @pytest.mark.django_db
 class TestGradeLevelsApi:

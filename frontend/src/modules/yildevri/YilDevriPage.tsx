@@ -2,7 +2,7 @@
 // yürütür. OYS'de birebir karşılığı YOKTUR, sıfırdan yazıldı.
 //
 // Adımlar: hazırlık (kapanmamış dosya uyarısı) → yeni ders yılı (aktiflik taşınır,
-// dosya no ön eki değişir) → tatiller → kurullar (yeni yılda TANIMSIZ; md. 188
+// dosya no ön eki değişir) → tatiller → kurullar (yeni yılda TANIMSIZ; md. 185/1
 // gereği üyeler her yıl yeniden belirlenir, KOPYALANMAZ) → öğrenciler.
 //
 // Tasarım kararları:
@@ -527,7 +527,7 @@ function TatilAdimi({ sonuc }: { sonuc: RolloverResult | null }) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Kurullar — yeni yılda TANIMSIZ; üyeler her yıl yeniden belirlenir (md. 188)
+// 4. Kurullar — yeni yılda TANIMSIZ; üyeler her yıl yeniden belirlenir (md. 185/1)
 // ---------------------------------------------------------------------------
 function KurulAdimi() {
   const [kurulVar, setKurulVar] = useState<boolean | null>(null);

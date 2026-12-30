@@ -198,7 +198,7 @@ def test_cezasiz_karara_itiraz_yok() -> None:
 
 
 # ---------------------------------------------------------------------------
-# md. 170, 200/Ç — "değiştirildi" sonucu ceza ve puanı günceller
+# md. 170, 200/1-ç — "değiştirildi" sonucu ceza ve puanı günceller
 # ---------------------------------------------------------------------------
 def test_itirazda_degistirilen_ceza_puani_gunceller() -> None:
     _c, d = _final_decision(PenaltyType.SHORT_TERM_SUSPENSION, suspension_days=3)

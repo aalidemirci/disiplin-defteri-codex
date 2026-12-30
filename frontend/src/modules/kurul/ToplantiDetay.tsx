@@ -6,7 +6,7 @@
 //   Disiplin Kuruluna sunulur.
 // - Ödül ve Disiplin Kurulu: "Kabul et" / "Reddet" (md. 161/1); yeter sayı (md. 191/1)
 //   yoksa backend kararı reddeder, burada da uyarılır → karar çizelgesi müdüre sunulur.
-// Olumsuz kararda gerekçe zorunlu (md. 196/1, 206/2); oy birliği/çoğunluğu ve karşı görüş
+// Olumsuz kararda gerekçe zorunlu (ÖDK md. 196/1); oy birliği/çoğunluğu ve karşı görüş
 // madde başınadır (md. 196/2). Karara bağlanan madde, teklifin son adımı geri alınınca
 // (Onur Kurulu → Teklifler) yeniden karar bekler.
 // Saha bulguları 13/76: tarihi gelmemiş toplantıda karar verilemez (toplantı ileri tarihe
@@ -484,7 +484,9 @@ export default function ToplantiDetay({ meetingId, onBack }: Props) {
             />
             <Textarea
               id={`${idBase}-decision`}
-              label="Karar (gerekçeli — md. 206)"
+              label={
+                councilType === "HONOR" ? "Karar (gerekçeli)" : "Karar (gerekçeli — md. 196/1)"
+              }
               value={editingText.decision}
               onChange={(e) => setEditingText({ ...editingText, decision: e.target.value })}
             />
@@ -627,7 +629,11 @@ function AgendaItemCard({
 
   const decide = async (outcome: "FAVORABLE" | "UNFAVORABLE") => {
     if (outcome === "UNFAVORABLE" && !reason.trim()) {
-      setLocalError("Olumsuz kararda gerekçe zorunludur (md. 196/1, 206/2).");
+      setLocalError(
+        meeting.council_type === "HONOR"
+          ? "Olumsuz kararda gerekçe zorunludur."
+          : "Olumsuz kararda gerekçe zorunludur (md. 196/1).",
+      );
       return;
     }
     setLocalError(null);

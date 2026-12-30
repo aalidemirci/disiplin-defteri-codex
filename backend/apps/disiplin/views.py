@@ -1601,7 +1601,7 @@ class CouncilMeetingViewSet(viewsets.GenericViewSet[Any]):
 
     @action(detail=True, methods=["get"], url_path="minutes")
     def minutes(self, request: Request, pk: str | None = None) -> FileResponse:
-        """Tutanağı PDF'e döker (md. 184/206) — içerik DB'de saklanmaz."""
+        """Tutanağı PDF'e döker (md. 184, 196) — içerik DB'de saklanmaz."""
         meeting_id = _to_int(pk)
         meeting = selectors.get_council_meeting(meeting_id) if meeting_id is not None else None
         if meeting is None:

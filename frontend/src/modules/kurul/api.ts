@@ -429,6 +429,6 @@ export const kurulApi = {
   caseMinutes: (meetingId: number, itemId: number) =>
     api.getBlob(`${BASE}/${meetingId}/cases/${itemId}/minutes/`),
 
-  // Tutanak PDF (md. 206 imzalı) — blob.
+  // Tutanak PDF (md. 184, 196 karar defteri) — blob.
   minutes: (id: number) => api.getBlob(`${BASE}/${id}/minutes/`),
 };

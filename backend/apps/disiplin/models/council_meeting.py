@@ -1,4 +1,4 @@
-"""Kurul toplantı tutanağı / karar defteri — md. 183-191, 206.
+"""Kurul toplantı tutanağı / karar defteri — md. 183-191, 196.
 
 OYS `council_meeting.py`'den FK-ikameli uyarlama (tasarım §4.2):
 `member_user` → `okul.Personnel`; `member_parent` KALDIRILDI (katılımcı zaten
@@ -32,7 +32,7 @@ class HonorMeetingKind(models.TextChoices):
 
 
 class CouncilDecisionBasis(models.TextChoices):
-    """Kararın alınış esası (md. 191 oy çoğunluğu; md. 206 oy birliği/çoğunluğu)."""
+    """Kararın alınış esası (md. 191/1 oy çoğunluğu)."""
 
     UNANIMITY = "UNANIMITY", "Oy birliği"
     MAJORITY = "MAJORITY", "Oy çoğunluğu"
@@ -58,7 +58,7 @@ class CouncilMinutesType(models.TextChoices):
 
 
 class CouncilMeeting(BaseModel):
-    """Bir kurulun genel toplantı kararı — karar defteri satırı (md. 184/206).
+    """Bir kurulun genel toplantı kararı — karar defteri satırı (md. 184, 196).
 
     `meeting_no` (ders yılı + tür) başına artan sıra (defter no). İzlenebilirlik
     için kaynağa (DISCIPLINE→`discipline_committee`, HONOR→`honor_board`)
@@ -98,14 +98,14 @@ class CouncilMeeting(BaseModel):
         "karar (gerekçeli)",
         blank=True,
         default="",
-        help_text="Gerekçeli karar metni (md. 206).",
+        help_text="Gerekçeli karar metni (md. 196/1).",
     )
     decision_basis = models.CharField(
         "karar esası",
         max_length=10,
         choices=CouncilDecisionBasis.choices,
         default=CouncilDecisionBasis.UNANIMITY,
-        help_text="Oy birliği / oy çoğunluğu (md. 191/206).",
+        help_text="Oy birliği / oy çoğunluğu (md. 191/1).",
     )
     notes = models.TextField("açıklama", blank=True, default="")
     minutes_type = models.CharField(
@@ -272,14 +272,14 @@ AGENDA_OUTCOME_LABELS: dict[str, dict[str, str]] = {
 
 
 class CouncilAgendaItem(BaseModel):
-    """Kurul toplantısının gündem maddesi ve o maddede alınan karar (md. 184, 196, 206).
+    """Kurul toplantısının gündem maddesi ve o maddede alınan karar (md. 184, 196).
 
     Kurul kararı toplantıda alınır: onur belgesi teklifine ilişkin uygun görüş
     (Onur Kurulu) ve kabul/ret (Ödül ve Disiplin Kurulu) yalnız bir gündem maddesi
     karara bağlanarak kaydedilir (`services.decide_agenda_item`). Karar tarihi
     toplantı tarihidir; karar defteri (tutanak PDF'i) maddelerden derlenir.
     `decision_basis`/`dissent_note` madde başınadır — her karar için oy birliği /
-    çoğunluğu ve karşı görüş ayrı yazılır (md. 196/2, 206/2).
+    çoğunluğu ve karşı görüş ayrı yazılır (md. 196/2).
     """
 
     meeting = models.ForeignKey(
@@ -314,7 +314,7 @@ class CouncilAgendaItem(BaseModel):
         "karar gerekçesi",
         blank=True,
         default="",
-        help_text="Olumsuz kararda zorunlu (md. 196/1, 206/2 — kararlar gerekçeli yazılır).",
+        help_text="Olumsuz kararda zorunlu (md. 196/1 — kararlar gerekçeli yazılır).",
     )
     decision_basis = models.CharField(
         "karar esası",
@@ -357,7 +357,7 @@ class CouncilAgendaItem(BaseModel):
 class CouncilMeetingAttendee(BaseModel):
     """Kurul toplantısı katılımcısı — snapshot (md. 191 üye / md. 185/6 davetli).
 
-    `person_name`/`title` snapshot tutanak bütünlüğü için (md. 206); `dissent_note`
+    `person_name`/`title` snapshot tutanak bütünlüğü için (md. 196); `dissent_note`
     karşı görüş gerekçesi. İzlenebilirlik için kişi opsiyonel FK ile bağlanabilir
     (veli katılımcı yalnız adla — Parent tablosu yok).
     """
@@ -387,7 +387,7 @@ class CouncilMeetingAttendee(BaseModel):
         "karşı görüş gerekçesi",
         blank=True,
         default="",
-        help_text="Karara karşı oy kullanan üye nedenini yazar (md. 206).",
+        help_text="Karara karşı oy kullanan üye nedenini yazar (md. 196/2).",
     )
     order = models.PositiveSmallIntegerField("sıra", default=0)
     member_user = models.ForeignKey(

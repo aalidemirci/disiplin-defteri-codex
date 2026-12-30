@@ -1,7 +1,7 @@
 // Okul müdürü onayı (04.10.2026, kurul işleyişi Aşama 1) — Ödül ve Disiplin Kurulunun
 // onur belgesi kabul kararları müdüre sunulur (md. 196/3); müdür onaylar ya da gerekçeyle
 // onaylamaz. Onayda uygunluk yeniden denetlenir (M8: kurul kararından sonra ceza alan /
-// puanı düşen öğrenciye onaylanmaz — md. 161, 181/1). Müdür onayı geri alınamaz;
+// puanı düşen öğrenciye onaylanmaz — md. 161/1). Müdür onayı geri alınamaz;
 // onaylamama "Onur Kurulu → Teklifler"den gerekçeyle geri alınabilir.
 // Eski `disiplin/OnurTeklifleriPage` müdür bölümünden taşındı; kurulun kabul/ret kararı
 // artık toplantı ekranında verilir. Disiplin kararlarının onayı dosya içinde kalır.

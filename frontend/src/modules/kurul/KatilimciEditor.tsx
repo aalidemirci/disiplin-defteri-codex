@@ -1,6 +1,6 @@
 // Kurul toplantısı katılımcı düzenleyicisi — ToplantiForm (yeni tutanak) ve ToplantiDetay
 // (katılımcı düzeltme) ortak kullanır. Oy hakkı olan üye / oy hakkı olmayan davetli
-// (md. 185/6), tek başkan (ÖDK md. 188, Onur Kurulu md. 182), karşı görüş (md. 206).
+// (md. 185/6), tek başkan (ÖDK md. 188, Onur Kurulu md. 182), karşı görüş (ÖDK md. 196/2).
 // ToplantiForm'dan ayrıldı (04.10.2026, kurul işleyişi Aşama 1).
 // Saha bulguları 37/83: Ödül ve Disiplin Kurulunda oy hakkı yalnız kurul üyelerinindir
 // (md. 191/1) — elle eklenen satır varsayılan olarak davetlidir; aynı kişi iki kez yazılamaz.
@@ -169,7 +169,11 @@ export default function KatilimciEditor({
           </div>
           {r.attendee_role === "VOTING_MEMBER" && (
             <TextField
-              label="Karşı görüş gerekçesi (md. 206 — varsa)"
+              label={
+                councilType === "HONOR"
+                  ? "Karşı görüş gerekçesi (varsa)"
+                  : "Karşı görüş gerekçesi (md. 196/2 — varsa)"
+              }
               value={r.dissent_note ?? ""}
               onChange={(e) => updateRow(r.key, { dissent_note: e.target.value })}
             />

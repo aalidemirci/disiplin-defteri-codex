@@ -470,7 +470,7 @@ export interface DisciplineAppeal {
   result_display: string;
   resulted_on: string | null;
   result_notes: string;
-  // md. 200/Ç — "değiştirildi" sonucunda kararın DEĞİŞİKLİK ÖNCESİ ceza türü.
+  // md. 200/1-ç — "değiştirildi" sonucunda kararın DEĞİŞİKLİK ÖNCESİ ceza türü.
   previous_penalty_type: PenaltyType | "";
   // Eski ceza uzaklaştırmaysa gün sayısı (itiraz kurulu yalnız süreyi indirmiş olabilir).
   previous_suspension_days: number | null;
@@ -695,7 +695,7 @@ export interface AppealResolveBody {
   result: AppealResult;
   resulted_on: string;
   result_notes?: string;
-  // "Değiştirildi" (REDUCED) sonucunda itiraz kurulunun verdiği yeni ceza (md. 200/Ç).
+  // "Değiştirildi" (REDUCED) sonucunda itiraz kurulunun verdiği yeni ceza (md. 200/1-ç).
   new_penalty_type?: PenaltyType | "";
   new_suspension_days?: number | null;
 }

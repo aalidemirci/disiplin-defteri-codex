@@ -516,7 +516,7 @@ _SUSPENSION_5 = f"{_SUSPENSION} — 5 gün"  # itiraz kaydı eski gün sayısın
 
 
 def test_itiraz_sonucu_tebligi_itiraz_edilen_cezayi_yazar(ctx: dict[str, Any]) -> None:
-    """Bulgu 17 — md. 200/1-Ç: "itiraza konu karar" eski cezadır, yeni ceza değil."""
+    """Bulgu 17 — md. 200/1-ç: "itiraza konu karar" eski cezadır, yeni ceza değil."""
     case, student, _decision = _reduced_case()
     _generate(
         case,
