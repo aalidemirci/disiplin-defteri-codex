@@ -559,7 +559,7 @@ def apply_honor_board_decision(
         return certificate
     reason = reason.strip()
     if not reason:
-        raise ValueError("Uygun görmeme gerekçesi zorunludur (md. 206/2).")
+        raise ValueError("Uygun görmeme gerekçesi zorunludur.")
     certificate.status = HonorCertificateStatus.HONOR_BOARD_DECLINED
     certificate.rejected_at = on
     certificate.rejection_reason = reason
@@ -660,7 +660,7 @@ def approve_honor_proposal_by_principal(
     """Ödül-disiplin kurulu kararını okul müdürü onayına bağlar.
 
     Uygunluk yeniden denetlenir (M8): kurul kabulü ile müdür onayı arasında ceza
-    alan / puanı düşen öğrenciye onur belgesi onaylanmaz (md. 161, 181/1).
+    alan / puanı düşen öğrenciye onur belgesi onaylanmaz (md. 161/1).
     """
     from apps.disiplin.selectors import is_eligible_for_honor
 
@@ -672,7 +672,7 @@ def approve_honor_proposal_by_principal(
     if not is_eligible_for_honor(certificate.student_id, certificate.school_year_id):
         raise ValueError(
             "Öğrenci kurul kararından sonra disiplin cezası almış veya davranış puanı "
-            "düşmüş; onur belgesi onaylanamaz (md. 161, 181/1)."
+            "düşmüş; onur belgesi onaylanamaz (md. 161/1)."
         )
     certificate.status = HonorCertificateStatus.PRINCIPAL_APPROVED
     certificate.principal_decided_at = decided_on

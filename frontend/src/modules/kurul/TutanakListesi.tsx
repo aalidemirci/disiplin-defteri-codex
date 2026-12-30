@@ -1,4 +1,4 @@
-// Kurul Toplantı Tutanakları listesi — md. 184/206 karar defteri. Her kurulun
+// Kurul Toplantı Tutanakları listesi — md. 184, 196 karar defteri. Her kurulun
 // kendi sekmesine gömülür (Onur Kurulu → "Toplantılar", Disiplin Kurulu →
 // "Toplantı Tutanakları"); kurul türü prop ile sabitlenir. Disiplin tarafında
 // tutanak türü (dosya görüşme / diğer) sütunu + görüşülen dosya bağlantısı
@@ -151,7 +151,7 @@ export default function TutanakListesi({ councilType }: Props) {
               "Toplantılar T001, T002 biçiminde numaralanır."
             : "Onur Kurulu (md. 180-184) karar defteri (md. 184). Teklifler toplantı ekranında " +
               "madde madde karara bağlanır; tutanak gerekçeli kararlar + oy birliği/çoğunluğu " +
-              "(md. 206) + katılan üyelerle imzalı PDF olarak üretilir. Toplantılar T001, T002 " +
+              "+ katılan üyelerle imzalı PDF olarak üretilir. Toplantılar T001, T002 " +
               "biçiminde numaralanır."}
         </p>
         {!creating && (

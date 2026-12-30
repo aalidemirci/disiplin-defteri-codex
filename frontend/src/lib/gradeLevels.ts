@@ -2,7 +2,7 @@
 // taşındı — OYS'nin sınıf çipi renk eşlemesi (`gradeColor`) burada çağıran
 // bulamadığı için alınmadı.
 
-// Öğrenim seviyeleri — UI seçicileri (onur kurulu üye seviyesi, md. 183/b).
+// Öğrenim seviyeleri — UI seçicileri (onur kurulu üye seviyesi, md. 180/1).
 // `GET /api/v1/grade-levels/` listeyi ÖĞRENCİ SİCİLİNDEN türetir; sicil boşken
 // (kurulum öncesi) lise varsayılanını (9-12) döner. Program 9-12 değişmezi
 // taşıdığından (import normalize + StudentSerializer kapıları) uç Hazırlık (0)

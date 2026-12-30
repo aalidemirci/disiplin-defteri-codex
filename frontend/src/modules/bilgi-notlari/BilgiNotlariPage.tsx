@@ -173,7 +173,7 @@ const DISCIPLINE_SECTIONS: Section[] = [
           <li>Dosya müdür tarafından kurula havale edilir.</li>
           <li>Öğrenci ve ilgililerin ifadeleri alınır; deliller toplanır.</li>
           <li>Kurul dosyayı gelişinden itibaren 10 iş günü içinde görüşür.</li>
-          <li>Zorunlu hâlde ara karar ve müdür onayıyla süre bir defaya mahsus 10 iş günü uzar.</li>
+          <li>Süre yetmezse ara karar ve müdür onayıyla yalnız bir kez uzatılabilir.</li>
           <li>Gerekçeli karar karar defterine yazılır, imzalanır ve onaya sunulur.</li>
         </ol>
         <Callout icon="child_care" title="Kararda öğrencinin üstün yararı">
@@ -310,7 +310,7 @@ const HONOR_SECTIONS: Section[] = [
           {[
             ["Başkan", "Ödül-disiplin kurulu dışından, öğretmenler kurulunca seçilen öğretmen"],
             ["Öğrenci üyeler", "Her sınıf seviyesinden onur genel kurulunca seçilen bir öğrenci"],
-            ["İkinci başkan", "Son sınıf düzeyindeki öğrenci üye; ayrıca yedeği belirlenir"],
+            ["İkinci başkan", "Son sınıf veya 11. sınıftan öğrenci üye; ayrıca yedeği belirlenir"],
           ].map(([title, text]) => (
             <div key={title} className="rounded-shape-md bg-surface-container-low p-4">
               <p className="text-title-small font-semibold text-on-surface">{title}</p>

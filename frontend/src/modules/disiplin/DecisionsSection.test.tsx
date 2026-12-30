@@ -934,6 +934,48 @@ describe("DecisionsSection — mevzuat kilitleri (md. 163/2, 169/4, 197)", () =>
 });
 
 describe("DecisionsSection — e-Okul onayı", () => {
+  it("kesinleşmemiş ceza e-Okul'a işlenmez uyarısı dayanaksız 'silinemez' iddiası taşımaz", async () => {
+    dapi.listDecisions.mockResolvedValue({
+      decisions: [makeDecision({ is_final: false, approval_status: "PENDING" })],
+      behavior_points: {},
+    });
+    renderSection();
+
+    const uyari = (await screen.findByText(/Cezayı henüz e-Okul'a işlemeyin/)).closest("p");
+    expect(uyari).toHaveTextContent(
+      "Ceza, itiraz süresi dolup ya da itiraz sonuçlanıp karar kesinleşince işlenir (md. 169/3-4, md. 171/1).",
+    );
+    expect(uyari).not.toHaveTextContent("silinemez");
+  });
+
+  it.each([
+    ["DISTRICT_BOARD", "md. 200/1-ç"],
+    ["PROVINCIAL_BOARD", "md. 202/1-c"],
+    ["UPPER_BOARD", "md. 204/1-b"],
+  ] as const)(
+    "itiraz sonucu formu kaldırma yetkisini kurula göre anar: %s",
+    async (merci, atif) => {
+      dapi.listDecisions.mockResolvedValue({
+        decisions: [
+          makeDecision({
+            approval_status: "APPROVED",
+            notified_at: "2026-03-03",
+            appeal_deadline: "2026-03-10",
+            appeals: [{ ...itiraz(), appeal_authority: merci }],
+          }),
+        ],
+        behavior_points: {},
+      });
+      const user = userEvent.setup();
+      renderSection();
+
+      await user.click(await screen.findByRole("button", { name: /Sonucu kaydet/ }));
+      expect(screen.getByText(/ceza kaldırılır/)).toHaveTextContent(
+        `ceza kaldırılır (${atif}), davranış puanı iade edilir.`,
+      );
+    },
+  );
+
   it("kesinleşen cezayı hatırlatır ve işlenme tarihini kaydeder", async () => {
     dapi.listDecisions.mockResolvedValue({
       decisions: [

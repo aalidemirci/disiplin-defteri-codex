@@ -12,7 +12,7 @@ Durum işaretleri: ✅ yapıldı · ⏸ bilinçli olarak ertelendi (`docs/teknik
 |---|---|---|---|
 | 1 | Onaysız karar tebliğ ediliyor, "kesinleşiyor", e-Okul'a işleniyor, puan düşürüyordu | 163/2, 169/2 | ✅ Tebliğ onay ister; `decision_is_final` onaysızı kesin saymaz; puan yalnız onaylı cezadan düşer |
 | 2 | Kurula sevk edilmemiş / kapalı dosyaya ceza girilebiliyordu | 163/2 | ✅ `record_decision` sevk + açık dosya + sevk sonrası tarih ister |
-| 3 | İtirazda "değiştirildi" cezayı ve puanı değiştirmiyordu | 170, 200/Ç | ✅ Yeni ceza zorunlu; karar ve puan güncellenir, eski tür itiraz kaydında |
+| 3 | İtirazda "değiştirildi" cezayı ve puanı değiştirmiyordu | 170, 200/1-ç | ✅ Yeni ceza zorunlu; karar ve puan güncellenir, eski tür itiraz kaydında |
 | 4 | Sonuçlanmış itiraza yeniden itiraz / sonuç değişikliği | 169/4 | ✅ Engellendi |
 | 5 | "Kapatıldı" aşama olayı kapanış denetimini deliyordu | 169 | ✅ Aynı uygunluk kuralı; uygun değilse gerekçeli override + iz |
 | 6 | Bozulan / cezasız kararlar "önceki ceza" ve triajda sayılıyordu | 171/3, 157/7 | ✅ Tek kaynak: `selectors.penalties_in_force` |

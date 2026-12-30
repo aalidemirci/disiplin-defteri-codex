@@ -6,11 +6,11 @@ form — resmî MEB örneği yok, içerik md. 169/2-4 + 197 + 200/202'den kurgul
   md. 197 ısrar-sevki sonucu ilçe kararı dahil. İTİRAZ HAKKI paragrafı basılır
   (md. 169/3; itirazı BİR ÜST kurul değerlendirir — md. 169/4).
 - appeal_result (S2): itiraz sonucunun tebliği — onandı/değiştirildi/kaldırıldı
-  (md. 200/1-Ç emsali). KESİNLİK paragrafı basılır (md. 169/4); itiraz hakkı ASLA.
+  (md. 200/1-ç emsali). KESİNLİK paragrafı basılır (md. 169/4); itiraz hakkı ASLA.
 Üst kurul karar no/tarihi + sonuç özeti GEÇİCİ üretim alanlarıdır (DB'de tutulmaz,
-E4). OVERTURNED e-Okul cümlesi temkinli: md. 171/2'deki "5 iş günü içinde silinir"
-hükmü kanonik metinde iyi-hâl kaldırması bağlamında olduğundan fıkra iddiası
-basılmaz. Veli sürümü ayrı şablon.{% endcomment %}
+E4). OVERTURNED e-Okul cümlesinde md. 171 anılmaz: 171/2 öğretmenler kurulunun iyi hâl
+kaldırmasıdır. Dayanak itiraz kurulunun kaldırma yetkisidir (`removal_article`;
+kullanıcı kararı, 30.12.2026). Veli sürümü ayrı şablon.{% endcomment %}
 {% block content %}
 <div class="doc-title">ÖĞRENCİYE ÜST KURUL KARARI TEBLİĞİ</div>
 <div class="doc-subtitle">{% if notice_kind == 'approval' %}MEB Ortaöğretim Kurumları Yönetmeliği md. 169/2{% else %}MEB Ortaöğretim Kurumları Yönetmeliği md. 169/3-4{% endif %}</div>
@@ -83,9 +83,9 @@ basılmaz. Veli sürümü ayrı şablon.{% endcomment %}
   edilemez (md. 169/4).
 </p>
 <p class="para">
-  {% if board_outcome == 'OVERTURNED' %}Ceza kaldırıldığından e-Okul sistemine
+  {% if board_outcome == 'OVERTURNED' %}Ceza kaldırıldığından ({{ removal_article }}) e-Okul sistemine
   işlenmeyecektir; işlenmiş bir kayıt bulunması hâlinde kayıt e-Okul dosyasından çıkarılır
-  ve indirilen davranış puanı iade edilir (md. 171).{% else %}Kesinleşen disiplin cezası
+  ve indirilen davranış puanı iade edilir.{% else %}Kesinleşen disiplin cezası
   e-Okul sistemine işlenir (md. 171).{% endif %}
 </p>
 {% endif %}

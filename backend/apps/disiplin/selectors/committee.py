@@ -460,7 +460,7 @@ def is_eligible_for_honor(student_id: int, school_year_id: int | None = None) ->
 
 
 def honor_list_for_year(school_year_id: int) -> list[int]:
-    """Yılın onur listesi (md. 161/2): 2+ AWARDED belgeli öğrenci id'leri — türetilir.
+    """Yılın onur listesi (md. 161/1 son cümle): 2+ AWARDED belgeli öğrenci id'leri — türetilir.
 
     Saklanmaz; belge sayısına göre hesaplanır (OYS `honor_list_for_year` paritesi).
     """

@@ -448,6 +448,13 @@ export const APPEAL_FILED_BY_ROLE_TR: Record<AppealFiledByRole, string> = {
   PARENT: "Veli",
 };
 
+/** İtiraz kurulunun cezayı kaldırma yetkisi (backend `_APPEAL_REMOVAL_ARTICLE` eşi). */
+export const APPEAL_REMOVAL_ARTICLE: Partial<Record<ApprovalAuthority, string>> = {
+  DISTRICT_BOARD: "md. 200/1-ç",
+  PROVINCIAL_BOARD: "md. 202/1-c",
+  UPPER_BOARD: "md. 204/1-b",
+};
+
 export const APPEAL_RESULT_TR: Record<AppealResult, string> = {
   PENDING: "İnceleniyor",
   UPHELD: "Onandı (ceza aynen)",
@@ -470,7 +477,7 @@ export interface DisciplineAppeal {
   result_display: string;
   resulted_on: string | null;
   result_notes: string;
-  // md. 200/Ç — "değiştirildi" sonucunda kararın DEĞİŞİKLİK ÖNCESİ ceza türü.
+  // md. 200/1-ç — "değiştirildi" sonucunda kararın DEĞİŞİKLİK ÖNCESİ ceza türü.
   previous_penalty_type: PenaltyType | "";
   // Eski ceza uzaklaştırmaysa gün sayısı (itiraz kurulu yalnız süreyi indirmiş olabilir).
   previous_suspension_days: number | null;
@@ -695,7 +702,7 @@ export interface AppealResolveBody {
   result: AppealResult;
   resulted_on: string;
   result_notes?: string;
-  // "Değiştirildi" (REDUCED) sonucunda itiraz kurulunun verdiği yeni ceza (md. 200/Ç).
+  // "Değiştirildi" (REDUCED) sonucunda itiraz kurulunun verdiği yeni ceza (md. 200/1-ç).
   new_penalty_type?: PenaltyType | "";
   new_suspension_days?: number | null;
 }

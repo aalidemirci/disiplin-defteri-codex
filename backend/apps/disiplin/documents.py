@@ -863,7 +863,7 @@ def _case_committee(case: DisciplineCase, *, acting: bool = True) -> Any:
 class _DecisionView:
     """Kararı şablona bazı alanları FARKLI değerle sunan salt-okunur vekil.
 
-    Üst kurul cezayı onayda (md. 200/1-a) ya da itirazda (md. 200/1-Ç) değiştirdiğinde
+    Üst kurul cezayı onayda (md. 200/1-a) ya da itirazda (md. 200/1-ç) değiştirdiğinde
     karar kaydı YENİ cezaya güncellenir (§8: puan ve yürürlük güncel cezadan türer).
     Okul kurulunun belgeleri ise kurulun VERDİĞİ cezayı basmalıdır; AYNEN şablonlar
     `decision.get_penalty_type_display` okuduğundan şablona dokunmadan bağlamda
@@ -1391,7 +1391,7 @@ NOTICE_KIND_APPEAL_RESULT = "appeal_result"
 _NOTICE_KINDS: frozenset[str] = frozenset({NOTICE_KIND_APPROVAL, NOTICE_KIND_APPEAL_RESULT})
 
 # Onay mercii kararının sonucu (S1): onay mercii kararı "onaylar veya değiştirir";
-# itiraz kurulu (S2) "kaldırır, değiştirir veya itirazı reddeder" (md. 200/1-Ç).
+# itiraz kurulu (S2) "kaldırır, değiştirir veya itirazı reddeder" (md. 200/1-ç).
 BOARD_OUTCOME_APPROVED = "APPROVED"
 BOARD_OUTCOME_MODIFIED = "MODIFIED"
 _OUTCOMES_BY_KIND: dict[str, tuple[str, ...]] = {
@@ -1401,6 +1401,13 @@ _OUTCOMES_BY_KIND: dict[str, tuple[str, ...]] = {
         AppealResult.REDUCED,
         AppealResult.OVERTURNED,
     ),
+}
+
+# İtiraz kurulunun cezayı KALDIRMA yetkisi — kurula göre bent (kullanıcı kararı, 30.12.2026).
+_APPEAL_REMOVAL_ARTICLE: dict[str, str] = {
+    ApprovalAuthority.DISTRICT_BOARD: "md. 200/1-ç",
+    ApprovalAuthority.PROVINCIAL_BOARD: "md. 202/1-c",
+    ApprovalAuthority.UPPER_BOARD: "md. 204/1-b",
 }
 
 # Üst kurul karar tebliğinde geçerli merciler (PRINCIPAL bu belgeye konu olamaz).
@@ -1499,7 +1506,7 @@ def _board_decision_notice_context(
         appealed_text = current_text
     else:
         # "… cezasına karşı yapılan itiraz": itiraza KONU ceza — itiraz kurulu
-        # değiştirdiyse yeni ceza değil, değişmeden önceki (md. 200/1-Ç).
+        # değiştirdiyse yeni ceza değil, değişmeden önceki (md. 200/1-ç).
         appealed = _appealed_penalty(decision)
         shown: Any = decision
         if appealed is not None:
@@ -1527,6 +1534,7 @@ def _board_decision_notice_context(
         "board_decision_no": (extra.get("board_decision_no") or "").strip(),
         "board_decision_date": extra.get("board_decision_date"),
         "board_outcome": outcome,
+        "removal_article": _APPEAL_REMOVAL_ARTICLE[authority],
         "result_summary": summary,
     }
 
@@ -2472,7 +2480,7 @@ def _participant_in_case(case: DisciplineCase, participant_id: int) -> Any:
 
 
 # =============================================================================
-# Kurul Toplantı Tutanağı / Karar Defteri (Tur 204, madde j) — md. 184/206
+# Kurul Toplantı Tutanağı / Karar Defteri (Tur 204, madde j) — md. 184, 196
 # =============================================================================
 
 COUNCIL_MEETING_MINUTES_TEMPLATE = "disiplin/documents/council_meeting_minutes.html"
@@ -2489,27 +2497,35 @@ _COUNCIL_TITLES: dict[str, tuple[str, str]] = {
 # Kurul türüne göre mevzuat atıfları (Tur 216): tutanak alt başlığı + bölüm
 # başlıklarındaki madde referansları kurul türüne özgüdür — toplanma/oy md. 191 ve
 # davetli md. 185/6 ödül-disiplin kuruluna; toplanma md. 183 + karar defteri md. 184
-# onur kuruluna aittir. md. 206 (gerekçeli, oy birliği/çoğunluğu, karşı görüş) ortak usul.
+# onur kuruluna aittir. Gerekçeli karar md. 196/1, karşı görüş md. 196/2 yalnız ödül-disiplin
+# kurulunundur; onur kurulu için böyle bir hüküm yoktur, atıf basılmaz. md. 205-206 okul
+# kurullarını değil ilçe, il ve üst disiplin kurullarını düzenler (eski metin ona atıf yapıyordu).
 _COUNCIL_ARTICLES: dict[str, dict[str, str]] = {
     "DISCIPLINE": {
-        # md. 190 çağrı, 191 toplanma/oy, 196 karar defteri (EK-1), 206 ortak usul.
-        "subtitle": "MEB Ortaöğretim Kurumları Yönetmeliği md. 190-191, md. 196, md. 206",
+        # md. 190 çağrı, 191 toplanma/oy, 196 karar defteri (EK-1).
+        "subtitle": "MEB Ortaöğretim Kurumları Yönetmeliği md. 190-191, md. 196",
         "attendees": "md. 191",
         "invitees": "md. 185/6",
-        "closing": "md. 191, md. 206",
+        "decision": "md. 196/1",
+        "closing": "md. 191",
+        "dissent": "md. 196/2",
     },
     "HONOR": {
-        "subtitle": "MEB Ortaöğretim Kurumları Yönetmeliği md. 183-184, md. 206",
+        "subtitle": "MEB Ortaöğretim Kurumları Yönetmeliği md. 183-184",
         "attendees": "md. 183",
         "invitees": "",  # onur kurulunda özgül davetli maddesi yok — atıf basılmaz
-        "closing": "md. 206",
+        "decision": "",
+        "closing": "",
+        "dissent": "",
     },
 }
 _COUNCIL_ARTICLES_DEFAULT: dict[str, str] = {
-    "subtitle": "MEB Ortaöğretim Kurumları Yönetmeliği md. 206",
+    "subtitle": "MEB Ortaöğretim Kurumları Yönetmeliği",
     "attendees": "",
     "invitees": "",
-    "closing": "md. 206",
+    "decision": "",
+    "closing": "",
+    "dissent": "",
 }
 
 
@@ -2545,10 +2561,12 @@ def _council_minutes_context(meeting: Any) -> dict[str, Any]:
         title = "ONUR GENEL KURULU TOPLANTI TUTANAĞI"
         unit = "Onur Genel Kurulu"
         articles = {
-            "subtitle": "MEB Ortaöğretim Kurumları Yönetmeliği md. 178-181, md. 206",
+            "subtitle": "MEB Ortaöğretim Kurumları Yönetmeliği md. 178-181",
             "attendees": "md. 178-181",
             "invitees": "",
-            "closing": "md. 206",
+            "decision": "",
+            "closing": "",
+            "dissent": "",
         }
     identity = okul_setup.get_letterhead_identity()
     attendees = list(meeting.attendees.all())
@@ -2903,11 +2921,11 @@ def render_case_session_minutes(case_meeting: Any) -> bytes:
 
 
 def render_council_meeting_minutes(meeting: Any) -> bytes:
-    """Bir kurul toplantı tutanağını (karar defteri satırı) PDF'e dönüştürür (md. 184/206).
+    """Bir kurul toplantı tutanağını (karar defteri satırı) PDF'e dönüştürür (md. 184, 196).
 
     Katılımcılar oy hakkı olan üyeler / oy hakkı olmayan davetliler (md. 185/6) olarak
     ayrılır; imza ızgarası başkan + oy hakkı olan üyelerden kurulur. Karşı görüş notları
-    (md. 206) dipnot olarak listelenir. Madde atıfları kurul türüne göre basılır
+    (md. 196/2) dipnot olarak listelenir. Madde atıfları kurul türüne göre basılır
     (_COUNCIL_ARTICLES, Tur 216). İçerik DB'de saklanmaz (disiplin evrak felsefesi).
     Dosya görüşme tutanağında (CASE_REVIEW, Tur 212) öğrenci-bazlı resmî kararlar
     (DisciplineDecision) render anında dosyadan derlenir — TCKN tutanağa yazılmaz.

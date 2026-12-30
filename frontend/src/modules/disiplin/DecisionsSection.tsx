@@ -28,6 +28,7 @@ import { useSnackbar } from "../../ui/SnackbarProvider";
 import TextField from "../../ui/TextField";
 import {
   APPEAL_FILED_BY_ROLE_TR,
+  APPEAL_REMOVAL_ARTICLE,
   APPEAL_RESULT_TR,
   DECISION_APPROVAL_STATUS_TR,
   disiplinApi,
@@ -748,17 +749,17 @@ function DecisionCard({
       </div>
 
       {/* e-Okul uyarısı (Tur 218, talep 8): kesinleşmemiş ceza e-Okul'a İŞLENMEZ —
-          itirazla bozulan ceza sistemden silinemez; kesinleşme = itiraz süresinin
-          dolması / itirazın sonuçlanması (md. 169/3-4, md. 171). */}
+          kesinleşme = itiraz süresinin dolması / itirazın sonuçlanması (md. 169/3-4,
+          md. 171/1). */}
       {d.penalty_type !== "NO_PENALTY" &&
         !d.is_final &&
         (d.approval_status === "PENDING" || d.approval_status === "APPROVED") && (
           <div className="mt-2 flex items-start gap-2 rounded-shape-sm bg-error-container px-3 py-2 text-body-small text-on-error-container">
             <Icon name="warning" size="sm" className="mt-0.5" />
             <p>
-              <span className="text-label-medium">Cezayı henüz e-Okul'a işlemeyin.</span> Karar
-              kesinleşmeden (itiraz süresi dolmadan / itiraz sonuçlanmadan) e-Okul'a işlenen ceza,
-              itirazla bozulursa silinemez (md. 169/3-4, md. 171).
+              <span className="text-label-medium">Cezayı henüz e-Okul'a işlemeyin.</span> Ceza,
+              itiraz süresi dolup ya da itiraz sonuçlanıp karar kesinleşince işlenir (md. 169/3-4,
+              md. 171/1).
             </p>
           </div>
         )}
@@ -2744,7 +2745,7 @@ function ResolveAppealForm({
   const [result, setResult] = useState<AppealResult>("UPHELD");
   const [resultedOn, setResultedOn] = useState(today);
   const [notes, setNotes] = useState("");
-  // "Değiştirildi" → itiraz kurulunun verdiği YENİ ceza (md. 200/Ç); puan buna göre.
+  // "Değiştirildi" → itiraz kurulunun verdiği YENİ ceza (md. 200/1-ç); puan buna göre.
   const [newPenalty, setNewPenalty] = useState<PenaltyType | "">("");
   const [newDays, setNewDays] = useState("1");
   const [busy, setBusy] = useState(false);
@@ -2798,8 +2799,8 @@ function ResolveAppealForm({
   return (
     <PanelShell title="İtiraz sonucu" icon="task_alt">
       <p className="text-body-small text-on-surface-variant">
-        Sonuç kesindir; yeniden itiraz edilemez (md. 169/4). "Bozuldu" → ceza kaldırılır, davranış
-        puanı iade edilir (md. 171).
+        Sonuç kesindir; yeniden itiraz edilemez (md. 169/4). "Bozuldu" → ceza kaldırılır (
+        {APPEAL_REMOVAL_ARTICLE[a.appeal_authority] ?? "md. 169/4"}), davranış puanı iade edilir.
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Select

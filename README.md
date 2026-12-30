@@ -98,9 +98,9 @@ bu donanım/GUI senaryolarının doğrulandığı anlamına gelmez.
 
 - `docs/tasarim/2026-07-23-genel-tasarim.md` — genel tasarım: kararlar, keşif
   bulguları, mimari, veri modeli, paketleme/dağıtım, risk kütüğü, faz planı.
-- `docs/mevzuat/ortaogretim-yonetmeligi-disiplin-md157-206.md` — Ortaöğretim
-  Kurumları Yönetmeliği'nin disiplin bölümü (md. 157-206), tam metinden alınmıştır.
-- `docs/mevzuat/notlar/` — disiplin ceza süreleri/itiraz, disiplin kurulu
+- `docs/mevzuat/` — programın dayandığı mevzuatın tam metinleri: Ortaöğretim Kurumları
+  Yönetmeliği (disiplin bölümü md. 157-206), 6698 ve 1739 sayılı Kanunlar.
+- `docs/mevzuat-notlari/` — disiplin ceza süreleri/itiraz, disiplin kurulu
   kompozisyonu ve onur kurulu üzerine Q&A notları.
 - MEB Önleyici Disiplin Uygulamaları Öğretmen Rehber Kitabı depoda kopyalanmaz;
   [Ortaöğretim Genel Müdürlüğünün resmî yayın sayfasından](https://ogm.meb.gov.tr/www/onleyici-disiplin-uygulamalari-ogretmen-rehber-kitabi-yayimlandi/icerik/1726)

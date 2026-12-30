@@ -534,7 +534,7 @@ class DisciplineAppeal(BaseModel):
     )
     resulted_on = models.DateField("sonuç tarihi", null=True, blank=True)
     result_notes = models.TextField("sonuç açıklaması", blank=True, default="")
-    # md. 200/Ç, 202/1-c, 204/1-b — itiraz kurulu kararı "değiştirdiyse" (REDUCED) kararın
+    # md. 200/1-ç, 202/1-c, 204/1-b — itiraz kurulu kararı "değiştirdiyse" (REDUCED) kararın
     # eski ceza türü burada saklanır; karar yeni cezaya güncellenir (md. 170 puanı dahil).
     previous_penalty_type = models.CharField(
         "değişiklik öncesi ceza türü",

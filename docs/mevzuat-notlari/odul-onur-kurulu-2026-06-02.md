@@ -6,17 +6,17 @@ notebook: "—"
 tarih: 2026-06-02
 ilgili-modul: ogrenci_isleri
 mevzuat-referansi:
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 159 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-159"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 160 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-160"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 161 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-161"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 162 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-162"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 178 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-178"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 179 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-179"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 180 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-180"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 181 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-181"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 182 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-182"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 183 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-183"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 184 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-184"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 159 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-159"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 160 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-160"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 161 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-161"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 162 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-162"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 178 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-178"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 179 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-179"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 180 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-180"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 181 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-181"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 182 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-182"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 183 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-183"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 184 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-184"
 etiketler: [odul, onur-belgesi, onur-kurulu, onur-listesi, tesekkur, takdir, ustun-basari, davranis-puani]
 ---
 
@@ -92,7 +92,7 @@ aile birliğinden 1 veli. *(OYS'de mevcut `DisciplineCommittee` bunu modeller.)*
 - **Onur belgesi durum makinesi (md. 161 + 183/b):** `PROPOSED` (teklif: öğrenci/öğretmen/
   yönetim) → `HONOR_BOARD_RECOMMENDED` (onur kurulu uygun görüş) → `AWARDED` (ödül-disiplin
   kurulu kararı).
-- **Onur listesi (md. 161/2):** ders yılında 2+ `AWARDED` → öğrenci onur listesinde. Selector
+- **Onur listesi (md. 161/1 son cümle):** ders yılında 2+ `AWARDED` → öğrenci onur listesinde. Selector
   `behavior_point_for_student` (==100 / cezasız) ile "davranış puanı indirilmemiş" şartı
   doğrulanır.
 - **KVKK:** Onur belgesi öğrenci kişisel verisidir; `BaseModel` + soft-delete; ekranlar
@@ -128,7 +128,7 @@ Kullanıcı tespiti: menü ve ekranlar iki kurulun ayrı işleyişini yansıtmı
    md. 191/1 yeter sayısı sağlanmadan karar verilemez; Onur Kurulu için yönetmelikte yeter sayı
    hükmü yoktur.
 3. Olumsuz sonuç hangi kurulda alındıysa ona göre ayrı kayıttır: "Onur kurulu uygun görmedi" /
-   "Ödül ve disiplin kurulu reddetti". Gerekçe zorunludur (md. 196/1, 206/2); oy birliği /
+   "Ödül ve disiplin kurulu reddetti". Gerekçe zorunludur (md. 196/1); oy birliği /
    çoğunluğu ve karşı görüş madde başına yazılır (md. 196/2).
 4. Teklif çizelgesi (Onur Kurulu → ÖDK) ve karar çizelgesi (ÖDK → müdür) ilgili toplantıdan,
    o toplantının katılımcılarıyla imzalı üretilir.

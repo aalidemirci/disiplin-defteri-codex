@@ -18,10 +18,12 @@
 1. **Kasıtlı olanı kusur sanma.** §6 "bulgu DEĞİL" listesini rapor yazmadan önce
    oku. Aynı şey `docs/teknik-borc.md` için de geçerli: orada yazan her kalem
    zaten biliniyor ve kabul edilmiş — tekrar raporlamak gürültüdür.
-2. **Mevzuat kaynağı koddur, sezgin değil.** Yasal süreler, ceza puanları, itiraz
-   mercileri ve kurul kompozisyonu Ortaöğretim Kurumları Yönetmeliği md. 157-206'ya
-   bağlı. Doğrulama kaynağı: `docs/mevzuat/ortaogretim-yonetmeligi-disiplin-md157-206.md`
-   (tam metin). "Bence şöyle olmalı" ile bulgu açma; maddeye atıf ver.
+2. **Mevzuat kaynağı `docs/mevzuat/`'dır, sezgin değil.** Süre, puan, merci ve kurul kuralı Ortaöğretim
+   Kurumları Yönetmeliği md. 157-206'dan okunur; atıf bellekten ya da koddan yazılmaz, bent harfi küçüktür.
+   Metinler elle düzeltilmez: `python scripts/mevzuat/mevzuat_esitle.py [--yaz | --al ad.md]`; `scripts/mevzuat/`
+   aynen kopyadır, projeye özgü ayar yalnız `mevzuat_proje.py`'dedir. Kural sayısı değişir ya da eklenirse hükmün
+   birebir alıntısı `test_mevzuat_atif.py::KURALLAR`'a yazılır; test hatalı atıfta düşer, HATA ayarla susturulmaz
+   (yoklama: `mevzuat_atif.py --hepsi --uyari`). Hüküm davranış değişikliği gerektiriyorsa kullanıcıya sorulur.
 3. **`AYNEN` işaretli dosyalara dokunma.** `backend/templates/documents/base.html`,
    `backend/templates/print/_design.css`, 25 evrak şablonu, `state_machine.py`,
    `discipline_periods.py`, `shared/working_days.py`, `shared/letterhead.py` —
@@ -41,7 +43,8 @@
    toplantıda çıktı OYS ile aynıdır — bloğu kaldırma. İkinci bilinçli sapma (kullanıcı
    kararı, 14.11.2026): imza ızgarası 6 ve üzeri imzacıda 5'erli satırlara bölünür
    (kalabalık kurulda imza haneleri sayfa dışına taşıyordu); 5 ve altında çıktı OYS ile
-   aynıdır — `_SIGNERS_PER_ROW` değerini düşürme.
+   aynıdır — `_SIGNERS_PER_ROW` değerini düşürme. Üçüncüsü (30.12.2026): karar ve karşı görüş atfı
+   md. 206 değil 196'dır (206 üst kurulların usulüdür, md. 205/1); onur kurulunda atıf basılmaz.
    **Kullanıcı kararları 14.11.2026 (S1, S3, S4, S12) — OYS'ye "geri döndürme":**
    `warning_letter_parent` (Form-02 veli: ad sonrası tamlayan eki `tr_ekler` ile),
    `penalty_notice` (Form-14: cezasız kararda tebellüğ metni "ceza" demez; değişen cezada
@@ -642,7 +645,8 @@ Etki × yoğunluk sırasıyla:
   içindeki `hiddenimports`'u da güncelle (borç K7) — yoksa paket açılmaz, testler
   bunu yakalamaz.
 - **Migration:** `okul` 0008'de (ikisi de yalnız şema: 0007 toplu sınıf yükseltmenin
-  yapıldığı gün, 0008 biten ders yılının sınıf kayıtları), `disiplin` 0021'de (0021 yalnız şema: dosya
+  yapıldığı gün, 0008 biten ders yılının sınıf kayıtları), `disiplin` 0022'de (0022 yalnız durum — alan açıklamalarındaki
+  madde atıfları, SQL üretmez; 0021 yalnız şema: dosya
   toplantısının kurul oturumu bağı, karar esası, karşı görüş; 0020 veri göçü: kararları tamam olan
   takılı dosyayı "Kurul kararı" aşamasına geçirir — yalnız düz alan; 0014 dosya numarası sayacı, 0015
   md. 197 özgün ceza + ilk iade tarihi, 0016 önceki cezalar derleme izi, 0017 toplantıda
@@ -664,8 +668,8 @@ Etki × yoğunluk sırasıyla:
 |---|---|
 | `docs/tasarim/2026-07-23-genel-tasarim.md` | **Ana referans.** Kararlar + gerekçeler, veri modeli, çıkarım haritası (AYNEN/UYARLA/ALMA), paketleme, risk kütüğü, faz tablosu. Bir "neden böyle?" sorusunun cevabı %90 buradadır. |
 | `docs/teknik-borc.md` | Bilinen eksikler: doğrulanamayanlar, kabul edilmiş bedeller, kapananlar. |
-| `docs/mevzuat/ortaogretim-yonetmeligi-disiplin-md157-206.md` | Yasal doğrulama kaynağı (991 satır tam metin). |
-| `docs/mevzuat/notlar/` | Ceza süreleri/itiraz, kurul kompozisyonu, onur kurulu üzerine Q&A notları. |
+| `docs/mevzuat/ortaogretim-kurumlari-yonetmeligi.md` | Yasal doğrulama kaynağı (yönetmeliğin tam metni; 6698 ve 1739 aynı klasörde). |
+| `docs/mevzuat-notlari/` | Ceza süreleri/itiraz, kurul kompozisyonu, onur kurulu üzerine Q&A notları. |
 | `docs/kurulum.md` | Son kullanıcı kurulum + sorun giderme + çıkış kodları. |
 | `docs/saha-provasi.md` | Okulda gerçek bilgisayarda D3-D6/D8 + W4-W9 kontrol listesi ve sonuç tablosu. |
 | `packaging/README.md` | Paket üreten kişi için dosya haritası ve komutlar. |

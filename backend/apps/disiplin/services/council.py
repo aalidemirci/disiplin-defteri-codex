@@ -1,4 +1,4 @@
-"""Kurul toplantı tutanağı / karar defteri yönetimi — md. 184/206.
+"""Kurul toplantı tutanağı / karar defteri yönetimi — md. 184, 196.
 
 OYS `services/council_meeting.py`'den temizlenerek taşındı: audit + kullanıcı
 parametreleri + `member_parent_id` silindi (veli katılımcı yalnız ad snapshot).
@@ -416,7 +416,7 @@ def create_council_meeting(
     chair_absent: bool = False,
     case_ids: list[int] | None = None,
 ) -> CouncilMeeting:
-    """Bir kurulun genel toplantı kararını karar defterine yazar (md. 184/206).
+    """Bir kurulun genel toplantı kararını karar defterine yazar (md. 184, 196).
 
     `chair_absent` (S7, 14.11.2026 — yalnız Ödül ve Disiplin Kurulu): başkan katılmadı;
     başkan işaretli katılımcı kurula başkanlık eden asıl öğretmen üyedir (md. 188).
@@ -1156,7 +1156,7 @@ def decide_agenda_item(
     Onur Kurulu: olumlu = uygun görüş (md. 183/b), olumsuz = uygun görmeme.
     Ödül ve Disiplin Kurulu: olumlu = kabul (md. 161/1), olumsuz = ret; toplantı
     yeter sayısı (md. 191/1) yoksa karar verilemez. Olumsuz kararda gerekçe
-    zorunludur (md. 196/1, 206/2). Karar tarihi toplantı tarihidir; tarihi gelmemiş
+    zorunludur (ödül-disiplin kurulunda md. 196/1). Karar tarihi toplantı tarihidir; tarihi gelmemiş
     (ileri tarihe planlanmış) toplantıda karar verilemez.
     """
     from apps.disiplin.services.honors import (

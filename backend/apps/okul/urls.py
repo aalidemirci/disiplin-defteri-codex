@@ -18,7 +18,7 @@ urlpatterns = [
         views.UpdateInstallerView.as_view(),
         name="update-installer",
     ),
-    # Öğrenim seviyeleri (UI seçicileri — onur kurulu üye seviyesi, md. 183/b)
+    # Öğrenim seviyeleri (UI seçicileri — onur kurulu üye seviyesi, md. 180/1)
     path("grade-levels/", views.GradeLevelsView.as_view(), name="grade-levels"),
     # Ders yılları
     path("school-years/", views.SchoolYearListCreateView.as_view(), name="school-year-list"),

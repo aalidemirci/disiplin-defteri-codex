@@ -1,7 +1,7 @@
-// Kurul Toplantı Tutanağı oluşturma formu — md. 184/206. Kurul türü prop ile
+// Kurul Toplantı Tutanağı oluşturma formu — md. 184, 196. Kurul türü prop ile
 // sabittir (her kurul kendi sekmesinde); mount'ta aktif kuruldan katılımcı
 // taslağı (prefill) gelir; kullanıcı düzenler (oy hakkı olan üye / oy hakkı
-// olmayan davetli — md. 185/6, başkan — md. 188, karşı görüş — md. 206). Disiplin
+// olmayan davetli — md. 185/6, başkan — md. 188, karşı görüş — md. 196/2). Disiplin
 // kurulunda tutanak türü seçilir: "Disiplin dosyası görüşme" türünde kurula sevkli +
 // kararlı bir dosya bağlanır; öğrenci-bazlı resmî kararlar tutanağa otomatik derlenir.
 //
@@ -385,7 +385,13 @@ export default function ToplantiForm({
       />
       <Textarea
         id={`${idBase}-decision`}
-        label={hasAgenda ? "Diğer kararlar (opsiyonel — md. 206)" : "Karar (Gerekçeli — md. 206)"}
+        label={
+          hasAgenda
+            ? "Diğer kararlar (opsiyonel)"
+            : isDiscipline
+              ? "Karar (Gerekçeli — md. 196/1)"
+              : "Karar (Gerekçeli)"
+        }
         value={decisionText}
         onChange={(e) => setDecisionText(e.target.value)}
         placeholder="Gerekçeli karar metni…"

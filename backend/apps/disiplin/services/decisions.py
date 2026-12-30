@@ -1193,7 +1193,7 @@ def resolve_appeal(
     davranış puanı iadesi selector tarafında bozulmuş kararlar hariç tutularak
     sağlanır (md. 171).
 
-    REDUCED (değiştirildi — md. 200/Ç, 202/1-c, 204/1-b) → `new_penalty_type`
+    REDUCED (değiştirildi — md. 200/1-ç, 202/1-c, 204/1-b) → `new_penalty_type`
     zorunludur; karar yeni cezaya güncellenir (puan md. 170'e göre yeniden
     türer), eski tür ve (uzaklaştırmaysa) eski gün sayısı itiraz kaydında
     (`previous_penalty_type`, `previous_suspension_days`) saklanır. Yeni ceza aynı

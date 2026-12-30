@@ -1,4 +1,4 @@
-"""Kurul tanımı + dosya toplantısı + karar defteri testleri (F2) — md. 184-192, 206."""
+"""Kurul tanımı + dosya toplantısı + karar defteri testleri (F2) — md. 184-196."""
 
 from __future__ import annotations
 
@@ -124,7 +124,7 @@ def test_toplanti_aktif_kurul_yoksa_hata() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Karar defteri (md. 184/206)
+# Karar defteri (md. 184, 196)
 # ---------------------------------------------------------------------------
 def _attendees() -> list[dict[str, object]]:
     return [
