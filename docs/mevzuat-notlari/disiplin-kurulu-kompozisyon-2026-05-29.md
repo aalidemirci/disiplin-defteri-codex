@@ -6,11 +6,11 @@ notebook: "—"
 tarih: 2026-05-29
 ilgili-modul: ogrenci_isleri
 mevzuat-referansi:
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 185 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-185"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 186 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-186"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 188 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-188"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 191 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-191"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 192 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-192"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 185 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-185"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 186 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-186"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 188 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-188"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 191 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-191"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 192 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-192"
 etiketler: [disiplin, kurul, uye, yedek, baskan, rehberlik, sevk]
 ---
 

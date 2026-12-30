@@ -1,6 +1,6 @@
 """md. 157/7 imha aracı testleri (F5-D2) — kapsam, tutanak, iki aşamalı onay, hard delete.
 
-Mevzuat dayanağı (docs/mevzuat/ortaogretim-yonetmeligi-disiplin-md157-206.md):
+Mevzuat dayanağı (docs/mevzuat/ortaogretim-kurumlari-yonetmeligi.md):
 md. 157/7-ç "Yazılı uyarı ile veli görüşmesine ilişkin bilgiler e-Okul sistemine
 işlenmez", md. 157/7-d "Sosyal sorumluluk programı çalışmasına ilişkin belgeler
 hariç diğer belgeler DERS YILI SONUNDA ya da öğrencinin NAKİL OLDUĞU TARİHTEN

@@ -6,15 +6,15 @@ notebook: "—"
 tarih: 2026-05-29
 ilgili-modul: ogrenci_isleri
 mevzuat-referansi:
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 163 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-163"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 164 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-164"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 166 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-166"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 168 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-168"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 169 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-169"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 170 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-170"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 171 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-171"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 172 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-172"
-  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 175 — data/mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-175"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 163 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-163"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 164 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-164"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 166 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-166"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 168 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-168"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 169 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-169"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 170 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-170"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 171 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-171"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 172 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-172"
+  - "MEB Ortaöğretim Kurumları Yönetmeliği md. 175 — ../mevzuat/ortaogretim-kurumlari-yonetmeligi.md#madde-175"
 etiketler: [disiplin, ceza, kinama, uzaklastirma, okul-degistirme, davranis-puani, itiraz, teblig, sure, is-gunu]
 ---
 

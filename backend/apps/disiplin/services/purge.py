@@ -1,6 +1,6 @@
 """md. 157/7 imha aracı — önizleme, tutanak, iki aşamalı onay, hard delete.
 
-Tasarım §4.6. Mevzuat (docs/mevzuat/ortaogretim-yonetmeligi-disiplin-md157-206.md):
+Tasarım §4.6. Mevzuat (docs/mevzuat/ortaogretim-kurumlari-yonetmeligi.md):
 
   md. 157/7-d — "Sosyal sorumluluk programı çalışmasına ilişkin belgeler hariç
   diğer belgeler DERS YILI SONUNDA ya da öğrencinin NAKİL OLDUĞU TARİHTEN
