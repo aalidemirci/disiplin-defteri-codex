@@ -531,6 +531,36 @@ def test_itiraz_sonucu_tebligi_itiraz_edilen_cezayi_yazar(ctx: dict[str, Any]) -
     assert ctx["current_penalty_display"] == "Kınama"
 
 
+@pytest.mark.parametrize("recipient", ["student", "parent"])
+@pytest.mark.parametrize(
+    ("merci", "atif"),
+    [
+        ("DISTRICT_BOARD", "md. 200/1-ç"),
+        ("PROVINCIAL_BOARD", "md. 202/1-c"),
+        ("UPPER_BOARD", "md. 204/1-b"),
+    ],
+)
+def test_bozulan_ceza_tebligi_kaldirma_yetkisine_atif_yapar(
+    ctx: dict[str, Any], recipient: str, merci: str, atif: str
+) -> None:
+    """Kullanıcı kararı, 30.12.2026: md. 171/2 öğretmenler kurulunun iyi hâl kaldırmasıdır;
+    itirazla bozmanın dayanağı itiraz kurulunun kaldırma yetkisidir."""
+    case, student, _decision = _reduced_case()
+    _generate(
+        case,
+        DocumentType.BOARD_DECISION_NOTICE,
+        student_id=student.pk,
+        recipient=recipient,
+        notice_kind="appeal_result",
+        board_authority=merci,
+        board_outcome="OVERTURNED",
+    )
+    html = " ".join(render_to_string(ctx["__template__"], ctx).split())
+    assert f"Ceza kaldırıldığından ({atif}) e-Okul sistemine işlenmeyecektir;" in html
+    assert "kayıt e-Okul dosyasından çıkarılır" in html
+    assert "md. 171" not in html
+
+
 @pytest.mark.parametrize(
     "document_type",
     # Gözden geçirme E2: PENALTY_NOTICE (Form-14/15) bu listeden ÇIKARILDI — tebliğ

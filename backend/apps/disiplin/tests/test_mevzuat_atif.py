@@ -373,6 +373,20 @@ KURALLAR = [
         "200",
         "gerekçelerini belirtmek şartıyla kaldırır, değiştirir veya itirazı reddeder",
     ),
+    *[
+        Kural(
+            f"itiraz kurulunun kaldırma yetkisi: {merci}",
+            documents._APPEAL_REMOVAL_ARTICLE[merci],
+            f"md. {atif}",
+            atif.split("/")[0],
+            alinti,
+        )
+        for merci, atif, alinti in [
+            (ILCE, "200/1-ç", "itiraza konu kararı, gerekçelerini belirtmek şartıyla kaldırır"),
+            (IL, "202/1-c", "itiraza konu kararı, gerekçelerini belirtmek şartıyla kaldırır"),
+            (UST, "204/1-b", "daha önce verilmiş bulunan kararı kaldırır"),
+        ]
+    ],
     Kural(
         "onur belgesi: puan indirilmemiş",
         None,

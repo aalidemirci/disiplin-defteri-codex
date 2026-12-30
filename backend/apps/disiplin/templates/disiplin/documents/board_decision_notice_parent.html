@@ -76,9 +76,9 @@ deseni), adres satırı YOK (PTT/MERNİS). Ayrıntılı tasarım notu öğrenci
   edilemez (md. 169/4).
 </p>
 <p class="para">
-  {% if board_outcome == 'OVERTURNED' %}Ceza kaldırıldığından e-Okul sistemine
+  {% if board_outcome == 'OVERTURNED' %}Ceza kaldırıldığından ({{ removal_article }}) e-Okul sistemine
   işlenmeyecektir; işlenmiş bir kayıt bulunması hâlinde kayıt e-Okul dosyasından çıkarılır
-  ve indirilen davranış puanı iade edilir (md. 171).{% else %}Kesinleşen disiplin cezası
+  ve indirilen davranış puanı iade edilir.{% else %}Kesinleşen disiplin cezası
   e-Okul sistemine işlenir (md. 171).{% endif %}
 </p>
 {% endif %}

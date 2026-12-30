@@ -1403,6 +1403,13 @@ _OUTCOMES_BY_KIND: dict[str, tuple[str, ...]] = {
     ),
 }
 
+# İtiraz kurulunun cezayı KALDIRMA yetkisi — kurula göre bent (kullanıcı kararı, 30.12.2026).
+_APPEAL_REMOVAL_ARTICLE: dict[str, str] = {
+    ApprovalAuthority.DISTRICT_BOARD: "md. 200/1-ç",
+    ApprovalAuthority.PROVINCIAL_BOARD: "md. 202/1-c",
+    ApprovalAuthority.UPPER_BOARD: "md. 204/1-b",
+}
+
 # Üst kurul karar tebliğinde geçerli merciler (PRINCIPAL bu belgeye konu olamaz).
 _BOARD_AUTHORITIES: frozenset[str] = frozenset(
     {
@@ -1527,6 +1534,7 @@ def _board_decision_notice_context(
         "board_decision_no": (extra.get("board_decision_no") or "").strip(),
         "board_decision_date": extra.get("board_decision_date"),
         "board_outcome": outcome,
+        "removal_article": _APPEAL_REMOVAL_ARTICLE[authority],
         "result_summary": summary,
     }
 

@@ -448,6 +448,13 @@ export const APPEAL_FILED_BY_ROLE_TR: Record<AppealFiledByRole, string> = {
   PARENT: "Veli",
 };
 
+/** İtiraz kurulunun cezayı kaldırma yetkisi (backend `_APPEAL_REMOVAL_ARTICLE` eşi). */
+export const APPEAL_REMOVAL_ARTICLE: Partial<Record<ApprovalAuthority, string>> = {
+  DISTRICT_BOARD: "md. 200/1-ç",
+  PROVINCIAL_BOARD: "md. 202/1-c",
+  UPPER_BOARD: "md. 204/1-b",
+};
+
 export const APPEAL_RESULT_TR: Record<AppealResult, string> = {
   PENDING: "İnceleniyor",
   UPHELD: "Onandı (ceza aynen)",
